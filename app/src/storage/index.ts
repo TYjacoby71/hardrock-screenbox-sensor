@@ -10,7 +10,7 @@ import type { Units } from '../analysis/units';
 import { bytesToSamples, samplesToBytes } from '../sensor/protocol';
 import { getDb } from './db';
 import {
-  EMPTY_ADVANCED, type AdvancedData, type Area, type Company, type Machine, type MachinePath, type Reading,
+  EMPTY_ADVANCED, type AdvancedData, type Area, type Company, type GeoPoint, type Machine, type MachinePath, type Reading,
   type ReadingSummary, type SearchHit, type Site, type Test, type TestOverview,
 } from './types';
 
@@ -212,6 +212,7 @@ interface MachineRow {
   photo_uri: string | null; drive_type: string | null; motion: string | null; mounting: string | null; decks: number | null;
   screening: string | null; nameplate_rpm: number | null; nameplate_stroke_mm: number | null; static_load: string;
   dynamic_load: string; limits_json: string; advanced_json: string; copied_from: string | null; archived_at: number | null; created_at: number;
+  latitude: number | null; longitude: number | null; location_accuracy_m: number | null; location_source: string | null;
 }
 
 const toMachine = (r: MachineRow): Machine => ({
@@ -222,6 +223,9 @@ const toMachine = (r: MachineRow): Machine => ({
   limits: { ...DEFAULT_LIMITS, ...parseJson<Partial<WarningLimits>>(r.limits_json, {}) },
   advanced: { ...EMPTY_ADVANCED, ...parseJson<Partial<AdvancedData>>(r.advanced_json, {}) },
   copiedFrom: r.copied_from, archivedAt: r.archived_at, createdAt: r.created_at,
+  location: r.latitude != null && r.longitude != null
+    ? { latitude: r.latitude, longitude: r.longitude, accuracyM: r.location_accuracy_m, source: r.location_source === 'manual' ? 'manual' : 'auto' }
+    : null,
 });
 
 const MACHINE_COLUMNS: Record<string, string> = {
@@ -253,10 +257,12 @@ async function insertMachine(m: Omit<Machine, 'createdAt'>): Promise<void> {
   const db = await getDb();
   await db.runAsync(
     `INSERT INTO machines (id, area_id, name, description, make, model, serial, photo_uri, drive_type, motion, mounting, decks, screening,
-      nameplate_rpm, nameplate_stroke_mm, static_load, dynamic_load, limits_json, advanced_json, copied_from, archived_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      nameplate_rpm, nameplate_stroke_mm, static_load, dynamic_load, limits_json, advanced_json, copied_from, archived_at, created_at, updated_at,
+      latitude, longitude, location_accuracy_m, location_source)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [m.id, m.areaId, m.name, m.description, m.make, m.model, m.serial, m.photoUri, m.driveType, m.motion, m.mounting, m.decks, m.screening,
-      m.nameplateRpm, m.nameplateStrokeMm, m.staticLoad, m.dynamicLoad, JSON.stringify(m.limits), JSON.stringify(m.advanced), m.copiedFrom, m.archivedAt, now(), now()]);
+      m.nameplateRpm, m.nameplateStrokeMm, m.staticLoad, m.dynamicLoad, JSON.stringify(m.limits), JSON.stringify(m.advanced), m.copiedFrom, m.archivedAt, now(), now(),
+      m.location?.latitude ?? null, m.location?.longitude ?? null, m.location?.accuracyM ?? null, m.location?.source ?? null]);
   changed();
 }
 
@@ -265,7 +271,7 @@ export async function addMachine(areaId: string, name: string): Promise<string> 
   await insertMachine({
     id, areaId, name, description: '', make: '', model: '', serial: '', photoUri: null, driveType: null, motion: null, mounting: null,
     decks: null, screening: null, nameplateRpm: null, nameplateStrokeMm: null, staticLoad: '', dynamicLoad: '',
-    limits: { ...DEFAULT_LIMITS }, advanced: { ...EMPTY_ADVANCED }, copiedFrom: null, archivedAt: null,
+    limits: { ...DEFAULT_LIMITS }, advanced: { ...EMPTY_ADVANCED }, copiedFrom: null, archivedAt: null, location: null,
   });
   return id;
 }
@@ -285,6 +291,33 @@ export async function updateMachine(id: string, patch: MachinePatch): Promise<vo
 }
 
 export const deleteMachine = (id: string) => remove('machines', id);
+
+/** Sets the machine's map position by hand, or clears it with null. A cleared position is filled again by the next test. */
+export async function setMachineLocation(id: string, point: GeoPoint | null): Promise<void> {
+  await update('machines', id, {
+    latitude: point?.latitude ?? null, longitude: point?.longitude ?? null, location_accuracy_m: point?.accuracyM ?? null,
+    location_source: point ? 'manual' : null,
+  });
+}
+
+/**
+ * Puts the machine at the average of where the phone was for this test's readings.
+ * A position the user set by hand is left alone.
+ */
+async function placeMachineFromTest(testId: string): Promise<void> {
+  const db = await getDb();
+  const test = await db.getFirstAsync<{ machine_id: string | null }>('SELECT machine_id FROM tests WHERE id = ?', testId);
+  if (!test?.machine_id) return;
+  const machine = await db.getFirstAsync<{ location_source: string | null }>('SELECT location_source FROM machines WHERE id = ?', test.machine_id);
+  if (!machine || machine.location_source === 'manual') return;
+  const fixes = await db.getAllAsync<{ latitude: number; longitude: number; location_accuracy_m: number | null }>(
+    'SELECT latitude, longitude, location_accuracy_m FROM readings WHERE test_id = ? AND latitude IS NOT NULL AND longitude IS NOT NULL', testId);
+  if (fixes.length === 0) return;
+  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length;
+  const accuracies = fixes.map((f) => f.location_accuracy_m).filter((a): a is number => a != null);
+  await db.runAsync('UPDATE machines SET latitude = ?, longitude = ?, location_accuracy_m = ?, location_source = ?, updated_at = ? WHERE id = ?',
+    mean(fixes.map((f) => f.latitude)), mean(fixes.map((f) => f.longitude)), accuracies.length ? mean(accuracies) : null, 'auto', now(), test.machine_id);
+}
 
 /** A name that is not yet used in the area: "Carbon Screen 1" gives "Carbon Screen 2". */
 async function nextMachineName(areaId: string, name: string): Promise<string> {
@@ -314,7 +347,7 @@ export async function duplicateMachine(id: string): Promise<string> {
   const copyId = newId();
   await insertMachine({
     ...source, id: copyId, name: await nextMachineName(source.areaId, source.name),
-    serial: '', photoUri: null, copiedFrom: source.name, archivedAt: null,
+    serial: '', photoUri: null, copiedFrom: source.name, archivedAt: null, location: null,
   });
   return copyId;
 }
@@ -417,6 +450,8 @@ export async function updateTest(id: string, patch: Partial<Pick<Test, 'name' | 
   await update('tests', id, {
     name: patch.name, description: patch.description, tested_by: patch.testedBy, load_condition: patch.loadCondition, machine_id: patch.machineId,
   });
+  // A quick test filed under a machine brings its position with it.
+  if (patch.machineId) { await placeMachineFromTest(id); changed(); }
 }
 
 export const deleteTest = (id: string) => remove('tests', id);
@@ -454,21 +489,26 @@ export interface NewReading {
   result: ReadingResult;
   sensorName: string;
   firmware: string;
+  /** Where the phone was, if location is allowed. */
+  position?: GeoPoint | null;
 }
 
 /** Saves a reading with its raw capture. A second reading at the same location replaces the first. */
 export async function saveReading(r: NewReading): Promise<void> {
   const db = await getDb();
   await db.runAsync(
-    `INSERT INTO readings (id, test_id, location, captured_at, sensor_name, firmware, sample_rate_hz, g_per_count, clipped_by_sensor, baseline_json, raw, summary_json, result_json, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO readings (id, test_id, location, captured_at, sensor_name, firmware, sample_rate_hz, g_per_count, clipped_by_sensor, baseline_json, raw, summary_json, result_json, updated_at, latitude, longitude, location_accuracy_m)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(test_id, location) DO UPDATE SET
        captured_at = excluded.captured_at, sensor_name = excluded.sensor_name, firmware = excluded.firmware,
        sample_rate_hz = excluded.sample_rate_hz, g_per_count = excluded.g_per_count, clipped_by_sensor = excluded.clipped_by_sensor,
        baseline_json = excluded.baseline_json, raw = excluded.raw, summary_json = excluded.summary_json,
-       result_json = excluded.result_json, updated_at = excluded.updated_at`,
+       result_json = excluded.result_json, updated_at = excluded.updated_at,
+       latitude = excluded.latitude, longitude = excluded.longitude, location_accuracy_m = excluded.location_accuracy_m`,
     [newId(), r.testId, r.location, now(), r.sensorName, r.firmware, r.capture.sampleRateHz, r.capture.gPerCount, r.capture.clippedBySensor ? 1 : 0,
-      null, samplesToBytes(r.capture.samples), JSON.stringify(summarize(r.result)), JSON.stringify(r.result), now()]);
+      null, samplesToBytes(r.capture.samples), JSON.stringify(summarize(r.result)), JSON.stringify(r.result), now(),
+      r.position?.latitude ?? null, r.position?.longitude ?? null, r.position?.accuracyM ?? null]);
+  await placeMachineFromTest(r.testId);
   // Freeze the limits this test is judged against. Taking another reading refreshes them; after that they stay.
   const row = await db.getFirstAsync<{ limits_json: string | null; nameplate_rpm: number | null }>(
     'SELECT m.limits_json, m.nameplate_rpm FROM tests t LEFT JOIN machines m ON t.machine_id = m.id WHERE t.id = ?', r.testId);

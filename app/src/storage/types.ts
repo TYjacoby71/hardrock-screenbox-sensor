@@ -34,6 +34,17 @@ export interface AdvancedData {
 export const EMPTY_ADVANCED: AdvancedData = { decks: [], addedWeight: '', motorPower: '', springs: '', feedRate: '', materialNotes: '' };
 export const EMPTY_DECK: DeckMedia = { mediaType: '', opening: '', wireOrPanelSize: '', mediaWeight: '' };
 
+/** A point on the map, from the phone's location. */
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+  /** How far off the phone says it might be, in metres. */
+  accuracyM: number | null;
+}
+
+/** Where a machine is. 'auto' follows the latest readings; 'manual' was set by the user and stays. */
+export type MachineLocation = GeoPoint & { source: 'auto' | 'manual' };
+
 export interface Machine {
   id: string;
   areaId: string;
@@ -56,6 +67,8 @@ export interface Machine {
   dynamicLoad: string;
   limits: WarningLimits;
   advanced: AdvancedData;
+  /** Map position, or null if location was never allowed or captured. */
+  location: MachineLocation | null;
   /** Name of the machine this setup was duplicated from, if any. */
   copiedFrom: string | null;
   /** Set when the box was replaced. The record and its reports are kept. */

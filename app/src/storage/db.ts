@@ -7,7 +7,7 @@
  */
 import * as SQLite from 'expo-sqlite';
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -26,6 +26,7 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
     await db.withTransactionAsync(async () => {
       if (version < 1) await db.execAsync(V1);
       if (version < 2) await db.execAsync(V2);
+      if (version < 3) await db.execAsync(V3);
       await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     });
   }
@@ -122,4 +123,16 @@ CREATE INDEX readings_test ON readings(test_id);
 const V2 = `
 ALTER TABLE tests ADD COLUMN limits_json TEXT;
 ALTER TABLE tests ADD COLUMN nameplate_rpm REAL;
+`;
+
+// Where the phone was at each reading, and where the machine is.
+// location_source is 'auto' (averaged from the readings) or 'manual' (set by the user).
+const V3 = `
+ALTER TABLE readings ADD COLUMN latitude REAL;
+ALTER TABLE readings ADD COLUMN longitude REAL;
+ALTER TABLE readings ADD COLUMN location_accuracy_m REAL;
+ALTER TABLE machines ADD COLUMN latitude REAL;
+ALTER TABLE machines ADD COLUMN longitude REAL;
+ALTER TABLE machines ADD COLUMN location_accuracy_m REAL;
+ALTER TABLE machines ADD COLUMN location_source TEXT;
 `;

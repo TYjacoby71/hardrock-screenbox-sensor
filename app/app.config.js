@@ -37,6 +37,13 @@ module.exports = {
       'expo-sqlite',
       'expo-sharing',
       [
+        'expo-location',
+        {
+          locationWhenInUsePermission:
+            'Your location is saved with each reading so the machine can be shown on a map. It stays on this phone.',
+        },
+      ],
+      [
         'expo-image-picker',
         {
           photosPermission: 'Photos are used to attach a nameplate picture to a machine.',

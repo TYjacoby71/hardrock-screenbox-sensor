@@ -5,9 +5,10 @@ import {
   DEFAULT_LIMITS, LOCATIONS, LOCATION_NAMES, analyzeCapture, describeFinding, evaluate, formatLength, sideOf,
   type LocationKey, type RawCapture, type ReadingResult,
 } from '@/analysis';
+import { currentPosition } from '@/location';
 import type { PreviewMsg } from '@/sensor/protocol';
 import { getSensorSession, getSensorSnapshot, prepareDemoReading, useSensor } from '@/sensor/store';
-import { getMachine, getTest, saveReading, summarize, useStored, useUnits } from '@/storage';
+import { getMachine, getTest, saveReading, summarize, useStored, useUnits, type GeoPoint } from '@/storage';
 import { Button, Card, Notice, Pair, Screen, Small, goUp, s } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
@@ -28,6 +29,12 @@ export default function ReadingScreen() {
   const [preview, setPreview] = useState<PreviewMsg | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
+
+  // Where the phone is, for the machine's map position. Opening this screen is
+  // when the phone asks to use location (once). Saying no changes nothing else.
+  const position = useRef<GeoPoint | null>(null);
+  const locate = () => { currentPosition().then((p) => { if (p) position.current = p; }); };
+  useEffect(locate, []);
 
   const connected = sensor.status === 'connected';
   const limits = machine?.limits ?? DEFAULT_LIMITS;
@@ -51,6 +58,7 @@ export default function ReadingScreen() {
     if (!session) return;
     try {
       prepareDemoReading(location, machine?.nameplateRpm ?? null, machine?.nameplateStrokeMm ?? null);
+      locate();
       setPhase({ name: 'capturing', fraction: 0 });
       const capture = await session.capture(CAPTURE_SECONDS, (name, fraction) => { if (alive.current) setPhase({ name, fraction }); });
       if (!alive.current) return;
@@ -67,7 +75,7 @@ export default function ReadingScreen() {
   const keep = async () => {
     if (phase.name !== 'done' || unusable) return;
     const snap = getSensorSnapshot();
-    await saveReading({ testId: id, location, capture: phase.capture, result: phase.result, sensorName: snap.name ?? '', firmware: snap.firmware ?? '' });
+    await saveReading({ testId: id, location, capture: phase.capture, result: phase.result, sensorName: snap.name ?? '', firmware: snap.firmware ?? '', position: position.current });
     const doneAfter = new Set([...LOCATIONS.filter((k) => overview?.corners[k]), location]);
     if (doneAfter.size === 4) router.replace(`/test/${id}/report`);
     else goUp(`/test/${id}`);

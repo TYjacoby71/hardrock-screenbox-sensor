@@ -25,6 +25,7 @@ This repository holds a vibration sensor for shaker screen boxes and the phone a
 - Left and right are named standing at the feed end, looking downstream.
 - The sensor sends raw samples; analysis happens in the app. Keep the analysis in a pure, unit-tested module with no UI or Bluetooth dependencies.
 - Keep every raw capture with its reading so tests can be re-analysed.
+- Location is optional. Everything must work when the user refuses it. The phone's location goes through `app/src/location/index.ts` only.
 - App name and logo are undecided. Read them from one config file.
 - Use our own names, layouts and report design. Do not copy any third-party product's branding, screens or code.
 - The owner is self-taught and builds the hardware by hand. Explain steps plainly and keep setup instructions complete.

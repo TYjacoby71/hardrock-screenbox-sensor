@@ -62,6 +62,7 @@ npm run typecheck    # catches mistakes in the code without running it
 | `src/sensor/` | The Bluetooth message format, the real Bluetooth link, and the demo sensor. |
 | `src/storage/` | The on-device database. Screens only read and write through `src/storage/index.ts`. |
 | `src/report/` | Charts, the report contents and the PDF layout. |
+| `src/location/` | Asks the phone where it is, for the machine's map position. Optional: returns nothing if the user says no. |
 | `src/ui/` | Shared buttons, form fields and colours. |
 
 | Screen | File |

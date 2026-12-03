@@ -2,11 +2,12 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { LOCATIONS, LOCATION_NAMES, LOCATION_SHORT, evaluate, formatLength, summaryLine, type LocationKey } from '@/analysis';
+import { currentPosition, formatPoint, openInMaps } from '@/location';
 import { statusColor } from '@/report/build';
 import { trendSvg } from '@/report/charts';
 import {
   DRIVE_SHORT, LOAD_LABELS, MOTION_LABELS, MOUNTING_SHORT, SCREENING_LABELS, addTest, deleteMachine, duplicateMachine, getAreaPath,
-  getMachine, getTrend, listTests, pathText, replaceBox, testRules, useStored, useUnits,
+  getMachine, getTrend, listTests, pathText, replaceBox, setMachineLocation, testRules, useStored, useUnits,
 } from '@/storage';
 import { Chart } from '@/ui/Chart';
 import { Button, Card, Confirm, Menu, Pair, Screen, SectionTitle, Small, openMachineSetup, s } from '@/ui/components';
@@ -21,6 +22,7 @@ export default function MachineScreen() {
   const trend = useStored(() => getTrend(id), [id]).data;
   const [dialog, setDialog] = useState<'menu' | 'replace' | 'delete' | null>(null);
   const [trendAt, setTrendAt] = useState<LocationKey | null>(null);
+  const [locating, setLocating] = useState<'idle' | 'busy' | 'failed'>('idle');
   const close = () => setDialog(null);
   if (!machine) return <Screen back={{ label: 'Back', href: '/' }} title="">{machine === null && <Small>This machine is no longer on this device.</Small>}</Screen>;
 
@@ -47,6 +49,13 @@ export default function MachineScreen() {
   const rulesFor = (t: NonNullable<typeof tests>[number]) => testRules(t.test, machine);
   const latestEval = tests && tests[0] ? evaluate(tests[0].corners, rulesFor(tests[0]).limits, rulesFor(tests[0]).nameplateRpm) : null;
   const latestFlagged = !!latestEval?.findings.some((f) => (f.check === 'stroke' || f.check === 'lateral') && f.location === trendKey);
+
+  const setHere = async () => {
+    setLocating('busy');
+    const here = await currentPosition();
+    if (here) await setMachineLocation(id, here);
+    setLocating(here ? 'idle' : 'failed');
+  };
 
   const startTest = async () => router.push(`/test/${await addTest(id, `${formatShortDate(Date.now())} routine check`)}`);
 
@@ -110,6 +119,33 @@ export default function MachineScreen() {
           </View>
         </Card>
       )}
+
+      <SectionTitle>Location</SectionTitle>
+      <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 10 }}>
+        {machine.location ? (
+          <View style={{ gap: 2 }}>
+            <Text style={{ fontSize: 15, fontWeight: '600', color: colors.text }}>{formatPoint(machine.location)}</Text>
+            <Small>
+              {machine.location.source === 'manual' ? 'Set by hand' : 'From the phone during the last test'}
+              {machine.location.accuracyM != null ? ` · within about ${Math.max(1, Math.round(machine.location.accuracyM))} m` : ''}
+            </Small>
+          </View>
+        ) : (
+          <Small>Not recorded yet. It is saved from the phone's location when a reading is taken, if location is allowed.</Small>
+        )}
+        {machine.location ? (
+          <>
+            <Button label="Open in Maps" onPress={() => openInMaps(machine.location!, machine.name)} />
+            <Pair>
+              <Button label={locating === 'busy' ? 'Finding…' : 'Set to here'} disabled={locating === 'busy'} onPress={setHere} />
+              <Button label="Clear" onPress={() => setMachineLocation(id, null)} />
+            </Pair>
+          </>
+        ) : (
+          <Button label={locating === 'busy' ? 'Finding…' : 'Set to where I am standing'} disabled={locating === 'busy'} onPress={setHere} />
+        )}
+        {locating === 'failed' && <Small>Could not get the phone's location. Check that location is allowed for this app in the phone's settings.</Small>}
+      </Card>
 
       <SectionTitle>Report history</SectionTitle>
       {tests && tests.length === 0 && <Small>No tests yet. Start a new test to take the four readings.</Small>}
