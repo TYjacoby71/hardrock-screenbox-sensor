@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Location detail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#16181D;text-decoration:none}a:hover{color:#1F5FBF}
+th,td{padding:8px 4px;text-align:right;border-bottom:1px solid #D9DCE3}
+th:first-child,td:first-child{text-align:left}
+</style>
+</helmet>
+<div style="width: 390px; height: 1420px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 16px; background: #FFFFFF; border-bottom: 1px solid #D9DCE3; display: flex; flex-direction: column; gap: 4px">
+<a href="Report.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: #1F5FBF">‹ Vibration report</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Discharge Right</h1>
+<div style="font-size: 13px; color: #5B6270">Dec 3, 2026 · 10-second capture · 833 samples per second</div>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; color: #5B6270">{{s.k}}</div>
+<div style="font-size: 17px; font-weight: 700">{{s.v}}</div>
+</div>
+</sc-for>
+</div>
+<div style="padding: 8px 12px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px">
+<thead><tr><th scope="col">Axis</th><th scope="col">Peak g</th><th scope="col">Stroke mm</th></tr></thead>
+<tbody>
+<tr><td>Along flow (X)</td><td>±2.17</td><td>4.8</td></tr>
+<tr><td>Vertical (Y)</td><td>±2.78</td><td>6.1</td></tr>
+<tr><td style="font-weight: 700; color: #8A3D00">Lateral (Z)</td><td style="font-weight: 700; color: #8A3D00">±1.09</td><td style="font-weight: 700; color: #8A3D00">2.4</td></tr>
+</tbody>
+</table>
+</div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600">Orbit, side view (mm)</div>
+<svg viewBox="0 0 280 280" style="width: 100%; aspect-ratio: 1" role="img" aria-label="Orbit plot: a widened line 7.8 millimetres long at 52 degrees">
+<rect x="0.5" y="0.5" width="279" height="279" fill="#FFFFFF" stroke="#B8BDC9"/>
+<path d="M70 0V280M140 0V280M210 0V280M0 70H280M0 140H280M0 210H280" stroke="#D9DCE3" stroke-width="1"/>
+<ellipse cx="140" cy="140" rx="91" ry="22" transform="rotate(-52 140 140)" fill="#8A3D00" fill-opacity="0.25" stroke="#8A3D00" stroke-width="2"/>
+<text x="6" y="274" font-size="11" fill="#5B6270">Grid 3 mm · flow to the right</text>
+</svg>
+</div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><div style="font-size: 14px; font-weight: 600">Frequency spectrum</div><div style="font-size: 12px; color: #5B6270">Peak 15.0 Hz</div></div>
+<svg viewBox="0 0 320 120" style="width: 100%; height: 120px" role="img" aria-label="Spectrum with one main peak at 15 hertz and a small second peak at 30 hertz">
+<line x1="0" y1="110" x2="320" y2="110" stroke="#B8BDC9" stroke-width="1"/>
+<path d="M0 110H22L24 10L26 110H46L48 88L50 110H320" fill="none" stroke="#1F5FBF" stroke-width="2"/>
+</svg>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5B6270"><span>0</span><span>50</span><span>100</span><span>150</span><span>200 Hz</span></div>
+</div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 600">Movement over time (mm)</div>
+<svg viewBox="0 0 320 120" style="width: 100%; height: 120px" role="img" aria-label="Three waves: along flow, vertical and lateral movement over a third of a second">
+<line x1="0" y1="60" x2="320" y2="60" stroke="#D9DCE3" stroke-width="1"/>
+<path d="{{wx}}" fill="none" stroke="#B45309" stroke-width="2"/>
+<path d="{{wy}}" fill="none" stroke="#1F5FBF" stroke-width="2"/>
+<path d="{{wz}}" fill="none" stroke="#16181D" stroke-width="1.5" stroke-dasharray="4 3"/>
+</svg>
+<div style="display: flex; gap: 16px; font-size: 12px; color: #16181D"><span>Orange: along flow</span><span>Blue: vertical</span><span>Dashed: lateral</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<a href="Reading.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font-size: 15px; font-weight: 600">Read again</a>
+<button style="min-height: 48px; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #16181D">Export raw data</button>
+</div>
+<div style="font-size: 12px; color: #5B6270">Sample data shown for layout.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1420}}'>
+class Component extends DCLogic {
+renderVals() {
+const wave = (amp, phase) => {
+let d = '';
+for (let i = 0; i <= 160; i++) {
+const x = i * 2;
+const y = 60 - amp * 8 * Math.sin((i / 160) * 5 * 2 * Math.PI + phase);
+d += (i === 0 ? 'M' : 'L') + x + ' ' + y.toFixed(1);
+}
+return d;
+};
+return {
+stats: [
+{ k: 'Stroke', v: '7.8 mm' },
+{ k: 'G-force', v: '3.53 g' },
+{ k: 'Speed', v: '900 rpm' },
+{ k: 'Frequency', v: '15.0 Hz' },
+{ k: 'Angle', v: '52°' },
+{ k: 'Inclination', v: '0.5°' }
+],
+wx: wave(2.4, 0),
+wy: wave(3.05, 0),
+wz: wave(1.2, 1.1)
+};
+}
+}
+</script>
+</body>
+</html>

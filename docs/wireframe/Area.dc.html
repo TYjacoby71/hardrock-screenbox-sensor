@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Area machines</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#16181D;text-decoration:none}a:hover{color:#1F5FBF}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 16px; background: #FFFFFF; border-bottom: 1px solid #D9DCE3; display: flex; flex-direction: column; gap: 4px">
+<a href="Sites.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: #1F5FBF">‹ Nevada Gold Mines</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">South Area</h1>
+<div style="font-size: 13px; color: #5B6270">Nevada Gold Mines › Carlin › South Area</div>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Machines</h2>
+<div style="background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column">
+<a href="Machine.dc.html" style="min-height: 72px; box-sizing: border-box; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 16px; font-weight: 600">Carbon Screen 1</span>
+<span style="font-size: 13px; color: #5B6270">2-deck · Linear · 3 reports</span>
+<span style="font-size: 13px; font-weight: 600; color: #8A3D00">Last test: 2 warnings</span>
+</span>
+<span style="font-size: 20px; color: #5B6270" aria-hidden="true">›</span>
+</a>
+<button style="min-height: 44px; border: 0; border-top: 1px solid #D9DCE3; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #1F5FBF; text-align: left; padding: 0 16px">Duplicate configuration</button>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column">
+<a href="Config.dc.html" style="min-height: 72px; box-sizing: border-box; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<span style="display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 16px; font-weight: 600">Carbon Screen 2</span>
+<span style="font-size: 13px; color: #5B6270">Copied from Carbon Screen 1 · No reports yet</span>
+<span style="font-size: 13px; font-weight: 600; color: #16181D">Add serial number and photo</span>
+</span>
+<span style="font-size: 20px; color: #5B6270" aria-hidden="true">›</span>
+</a>
+<button style="min-height: 44px; border: 0; border-top: 1px solid #D9DCE3; background: transparent; font: inherit; font-size: 14px; font-weight: 600; color: #1F5FBF; text-align: left; padding: 0 16px">Duplicate configuration</button>
+</div>
+<button style="min-height: 48px; border: 1px dashed #5B6270; border-radius: 10px; background: transparent; font: inherit; font-size: 15px; font-weight: 600; color: #16181D">Add machine</button>
+<div style="padding: 12px 16px; background: #EAF1FB; border-radius: 10px; font-size: 13px; line-height: 1.45; color: #16181D">Duplicate copies the setup: type, decks, nameplate values and warning limits. It never copies the serial number, photo or reports.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

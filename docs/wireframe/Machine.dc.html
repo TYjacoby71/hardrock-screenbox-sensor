@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine and report history</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#16181D;text-decoration:none}a:hover{color:#1F5FBF}
+</style>
+</helmet>
+<div style="width: 390px; height: 1080px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 16px; background: #FFFFFF; border-bottom: 1px solid #D9DCE3; display: flex; flex-direction: column; gap: 4px">
+<a href="Area.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: #1F5FBF">‹ South Area</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Carbon Screen 1</h1>
+<div style="font-size: 13px; color: #5B6270">Nevada Gold Mines › Carlin › South Area</div>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 12px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; gap: 12px; align-items: center">
+<div style="width: 72px; height: 72px; border: 1px dashed #5B6270; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #5B6270; text-align: center">Nameplate photo</div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<div style="font-size: 13px; color: #5B6270">Serial number</div>
+<div style="font-size: 16px; font-weight: 600">[SERIAL NUMBER]</div>
+<div style="font-size: 13px; color: #5B6270">[MAKE] · [MODEL NUMBER]</div>
+</div>
+</div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{specs}}" as="s" hint-placeholder-count="8">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 12px; color: #5B6270">{{s.k}}</div>
+<div style="font-size: 15px; font-weight: 600">{{s.v}}</div>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<a href="Config.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font-size: 15px; font-weight: 600">Edit setup</a>
+<button style="min-height: 48px; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #16181D">Duplicate</button>
+</div>
+<a href="Test.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; background: #1F5FBF; color: #FFFFFF; border-radius: 10px; font-size: 16px; font-weight: 600">Start new test</a>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-size: 14px; font-weight: 600">Discharge Right stroke over time</div>
+<div style="font-size: 12px; color: #5B6270">mm</div>
+</div>
+<svg viewBox="0 0 320 90" style="width: 100%; height: 90px" role="img" aria-label="Discharge Right stroke fell from 9.0 mm in June to 8.8 in September and 7.8 in December">
+<line x1="0" y1="80" x2="320" y2="80" stroke="#D9DCE3" stroke-width="1"/>
+<polyline points="30,22 160,28 290,62" fill="none" stroke="#1F5FBF" stroke-width="2"/>
+<circle cx="30" cy="22" r="4" fill="#1F5FBF"/><circle cx="160" cy="28" r="4" fill="#1F5FBF"/><circle cx="290" cy="62" r="5" fill="#8A3D00"/>
+<text x="30" y="14" font-size="11" text-anchor="middle" fill="#16181D">9.0</text><text x="160" y="20" font-size="11" text-anchor="middle" fill="#16181D">8.8</text><text x="290" y="52" font-size="11" text-anchor="middle" fill="#16181D">7.8</text>
+</svg>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5B6270"><span>Jun 2</span><span>Sep 14</span><span>Dec 3</span></div>
+</div>
+<h2 style="margin: 4px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Report history</h2>
+<div style="background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column">
+<sc-for list="{{reports}}" as="r" hint-placeholder-count="3">
+<a href="Report.dc.html" style="min-height: 60px; box-sizing: border-box; padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #D9DCE3">
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 15px; font-weight: 600">{{r.date}}</span>
+<span style="font-size: 13px; color: #5B6270">{{r.note}}</span>
+</span>
+<span style="font-size: 13px; font-weight: 600; color: {{r.color}}">{{r.status}}</span>
+</a>
+</sc-for>
+</div>
+<div style="font-size: 12px; color: #5B6270">Sample data shown for layout.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+specs: [
+{ k: 'Drive type', v: 'Brute force' },
+{ k: 'Motion', v: 'Linear' },
+{ k: 'Mounting', v: 'Horizontal' },
+{ k: 'Decks', v: '2' },
+{ k: 'Nameplate speed', v: '900 rpm' },
+{ k: 'Nameplate stroke', v: '9.0 mm' },
+{ k: 'Static load', v: '[STATIC LOAD]' },
+{ k: 'Screening', v: 'Wet' }
+],
+reports: [
+{ date: 'Dec 3, 2026', note: 'Under load · 4 of 4 locations', status: '2 warnings', color: '#8A3D00' },
+{ date: 'Sep 14, 2026', note: 'Under load · 4 of 4 locations', status: '1 caution', color: '#5B6270' },
+{ date: 'Jun 2, 2026', note: 'Empty · 4 of 4 locations', status: 'All clear', color: '#1B6E3C' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

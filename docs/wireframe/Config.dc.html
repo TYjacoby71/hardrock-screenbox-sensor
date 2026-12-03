@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine configuration</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#16181D;text-decoration:none}a:hover{color:#1F5FBF}
+label{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:6px}
+input,select{min-height:44px;box-sizing:border-box;width:100%;padding:0 12px;border:1px solid #B8BDC9;border-radius:8px;font:inherit;font-size:15px;font-weight:400;background:#FFFFFF;color:#16181D}
+</style>
+</helmet>
+<div style="width: 390px; height: 2420px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 16px; background: #FFFFFF; border-bottom: 1px solid #D9DCE3; display: flex; flex-direction: column; gap: 4px">
+<a href="Machine.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: #1F5FBF">‹ Carbon Screen 1</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Machine setup</h1>
+<div style="font-size: 13px; color: #5B6270">Only name and description are required. Fill the rest any time.</div>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<label>Machine name (required)<input value="Carbon Screen 1"></label>
+<label>Description (required)<input value="South Area carbon screen, east unit"></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Make<input placeholder="Manufacturer"></label>
+<label>Model number<input placeholder="Model"></label>
+</div>
+<label>Serial number<input placeholder="From the nameplate"></label>
+<button style="min-height: 48px; border: 1px dashed #5B6270; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #16181D">Add nameplate or machine photo</button>
+<h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Screen type</h2>
+<label>Drive type<select><option>Brute force (single mass)</option><option>Two-mass (natural frequency)</option><option>Other</option></select></label>
+<label>Motion<select><option>Linear</option><option>Circular</option><option>Elliptical</option></select></label>
+<label>Mounting<select><option>Horizontal</option><option>Inclined</option><option>Multi-slope (banana)</option></select></label>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Number of decks<select><option>2</option><option>1</option><option>3</option><option>4</option></select></label>
+<label>Screening<select><option>Wet</option><option>Dry</option></select></label>
+</div>
+<h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Nameplate values</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Speed (rpm)<input value="900"></label>
+<label>Stroke (mm)<input value="9.0"></label>
+<label>Static load<input placeholder="Optional"></label>
+<label>Dynamic load<input placeholder="Optional"></label>
+</div>
+<h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Warning limits</h2>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Stroke caution (%)<input value="5"></label>
+<label>Stroke warning (%)<input value="10"></label>
+<label>Lateral limit (mm)<input value="2.0"></label>
+<label>Lateral limit (% of stroke)<input value="25"></label>
+<label>Speed off nameplate (%)<input value="5"></label>
+<label>G-force range (g)<input value="3 to 6"></label>
+</div>
+<div style="font-size: 13px; line-height: 1.45; color: #5B6270">Starting defaults. Replace them with the manufacturer's limits when you have them.</div>
+</div>
+<h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Advanced data (optional)</h2>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; line-height: 1.45; color: #5B6270">Closed by default. Screen media and added parts change the static weight, so record them here when known.</div>
+<div style="font-size: 14px; font-weight: 600">Deck 1 media</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Media type<input placeholder="Wire, poly, rubber"></label>
+<label>Opening<input placeholder="e.g. 25 mm"></label>
+<label>Wire or panel size<input placeholder="Optional"></label>
+<label>Media weight<input placeholder="Optional"></label>
+</div>
+<div style="font-size: 14px; font-weight: 600">Deck 2 media</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Media type<input placeholder="Wire, poly, rubber"></label>
+<label>Opening<input placeholder="e.g. 10 mm"></label>
+<label>Wire or panel size<input placeholder="Optional"></label>
+<label>Media weight<input placeholder="Optional"></label>
+</div>
+<div style="font-size: 14px; font-weight: 600">Machine and duty</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label>Added weight<input placeholder="Liners, spray bars"></label>
+<label>Motor power<input placeholder="Optional"></label>
+<label>Spring type and count<input placeholder="Optional"></label>
+<label>Feed rate<input placeholder="Optional"></label>
+</div>
+<label>Material and notes<input placeholder="Optional"></label>
+</div>
+<a href="Machine.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: center; background: #1F5FBF; color: #FFFFFF; border-radius: 10px; font-size: 16px; font-weight: 600">Save setup</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2420}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
