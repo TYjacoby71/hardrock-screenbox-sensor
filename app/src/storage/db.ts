@@ -7,7 +7,7 @@
  */
 import * as SQLite from 'expo-sqlite';
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -25,6 +25,7 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
   if (version < SCHEMA_VERSION) {
     await db.withTransactionAsync(async () => {
       if (version < 1) await db.execAsync(V1);
+      if (version < 2) await db.execAsync(V2);
       await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     });
   }
@@ -114,4 +115,11 @@ CREATE INDEX areas_site ON areas(site_id);
 CREATE INDEX machines_area ON machines(area_id);
 CREATE INDEX tests_machine ON tests(machine_id, created_at);
 CREATE INDEX readings_test ON readings(test_id);
+`;
+
+// Each test keeps the warning limits and nameplate speed it was judged against,
+// so an old report does not change when the machine's limits are edited later.
+const V2 = `
+ALTER TABLE tests ADD COLUMN limits_json TEXT;
+ALTER TABLE tests ADD COLUMN nameplate_rpm REAL;
 `;

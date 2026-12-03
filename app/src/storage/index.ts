@@ -346,11 +346,22 @@ export async function listAllMachines(): Promise<MachineChoice[]> {
 
 // ---- tests ----
 
-interface TestRow { id: string; machine_id: string | null; name: string; description: string; tested_by: string; load_condition: string; created_at: number }
+interface TestRow { id: string; machine_id: string | null; name: string; description: string; tested_by: string; load_condition: string; created_at: number; limits_json: string | null; nameplate_rpm: number | null }
 const toTest = (r: TestRow): Test => ({
   id: r.id, machineId: r.machine_id, name: r.name, description: r.description, testedBy: r.tested_by,
   loadCondition: r.load_condition === 'empty' ? 'empty' : 'underLoad', createdAt: r.created_at,
+  limits: r.limits_json ? { ...DEFAULT_LIMITS, ...parseJson<Partial<WarningLimits>>(r.limits_json, {}) } : null,
+  nameplateRpm: r.nameplate_rpm,
 });
+
+/**
+ * What a test is judged against. Once a reading has been saved these are the
+ * values frozen on the test; before that, the machine's current ones.
+ */
+export function testRules(test: Test, machine: Pick<Machine, 'limits' | 'nameplateRpm'> | null): { limits: WarningLimits; nameplateRpm: number | null } {
+  if (test.limits) return { limits: test.limits, nameplateRpm: test.nameplateRpm };
+  return { limits: machine?.limits ?? DEFAULT_LIMITS, nameplateRpm: machine?.nameplateRpm ?? null };
+}
 
 async function overviews(rows: TestRow[]): Promise<TestOverview[]> {
   if (rows.length === 0) return [];
@@ -415,7 +426,7 @@ export const deleteTest = (id: string) => remove('tests', id);
 export function summarize(r: ReadingResult): ReadingSummary {
   return {
     strokeMm: r.strokeMm, gForce: r.gForce, rpm: r.rpm, angleDeg: r.angleDeg, lateralMm: r.lateralMm, minorStrokeMm: r.minorStrokeMm,
-    clipped: r.quality.clipped, unsteady: r.quality.unsteady, rough: r.quality.rough, noSignal: r.quality.noSignal,
+    clipped: r.quality.clipped, unsteady: r.quality.unsteady, rough: r.quality.rough, noSignal: r.quality.noSignal, notOnSidePlate: r.quality.notOnSidePlate,
   };
 }
 
@@ -443,7 +454,6 @@ export interface NewReading {
   result: ReadingResult;
   sensorName: string;
   firmware: string;
-  baseline: unknown;
 }
 
 /** Saves a reading with its raw capture. A second reading at the same location replaces the first. */
@@ -458,7 +468,12 @@ export async function saveReading(r: NewReading): Promise<void> {
        baseline_json = excluded.baseline_json, raw = excluded.raw, summary_json = excluded.summary_json,
        result_json = excluded.result_json, updated_at = excluded.updated_at`,
     [newId(), r.testId, r.location, now(), r.sensorName, r.firmware, r.capture.sampleRateHz, r.capture.gPerCount, r.capture.clippedBySensor ? 1 : 0,
-      r.baseline ? JSON.stringify(r.baseline) : null, samplesToBytes(r.capture.samples), JSON.stringify(summarize(r.result)), JSON.stringify(r.result), now()]);
+      null, samplesToBytes(r.capture.samples), JSON.stringify(summarize(r.result)), JSON.stringify(r.result), now()]);
+  // Freeze the limits this test is judged against. Taking another reading refreshes them; after that they stay.
+  const row = await db.getFirstAsync<{ limits_json: string | null; nameplate_rpm: number | null }>(
+    'SELECT m.limits_json, m.nameplate_rpm FROM tests t LEFT JOIN machines m ON t.machine_id = m.id WHERE t.id = ?', r.testId);
+  await db.runAsync('UPDATE tests SET limits_json = ?, nameplate_rpm = ?, updated_at = ? WHERE id = ?',
+    row?.limits_json ?? JSON.stringify(DEFAULT_LIMITS), row?.nameplate_rpm ?? null, now(), r.testId);
   changed();
 }
 

@@ -18,8 +18,12 @@ export interface SynthOptions {
   minorStrokeMm?: number;
   /** Peak-to-peak lateral movement, in mm. */
   lateralMm?: number;
-  /** Deck slope down toward discharge, in degrees. */
-  inclinationDeg?: number;
+  /** How the sensor is turned on the side plate, in degrees. Any value should give the same result. */
+  rotationDeg?: number;
+  /** True for a sensor on the left side plate: it sees the machine mirrored. */
+  leftSide?: boolean;
+  /** How far the sensor's face is from vertical, in degrees. 90 is lying flat. */
+  leanDeg?: number;
   /** Random acceleration noise, g rms per axis. */
   noiseG?: number;
   /** Size of a second-harmonic component as a fraction of the main one. */
@@ -49,7 +53,9 @@ export function synthCapture(o: SynthOptions): RawCapture {
   const minor = toG((o.minorStrokeMm ?? 0) / 2, w);
   const lateral = toG((o.lateralMm ?? 0) / 2, w);
   const ang = (o.angleDeg * Math.PI) / 180;
-  const incl = ((o.inclinationDeg ?? 0) * Math.PI) / 180;
+  const rot = ((o.rotationDeg ?? 0) * Math.PI) / 180;
+  const lean = ((o.leanDeg ?? 0) * Math.PI) / 180;
+  const mirror = o.leftSide ? -1 : 1;
   const rand = rng(o.seed ?? 7);
   const gauss = () => {
     const u = Math.max(rand(), 1e-12);
@@ -76,9 +82,14 @@ export function synthCapture(o: SynthOptions): RawCapture {
       x += toG(wanderAmp, k.w) * Math.cos(k.w * t + k.px);
       y += toG(wanderAmp, k.w) * Math.cos(k.w * t + k.py);
     }
-    // Gravity as the sensor reads it at rest.
-    x += -Math.sin(incl);
-    y += Math.cos(incl);
+    // Gravity as a sensor at rest reads it: 1 g upward.
+    y += Math.cos(lean);
+    z += Math.sin(lean);
+    // Now into the sensor's own axes: mirrored on the left side, then turned however it was stuck on.
+    x *= mirror; z *= mirror;
+    const xs = x * Math.cos(rot) + y * Math.sin(rot);
+    y = -x * Math.sin(rot) + y * Math.cos(rot);
+    x = xs;
     const noise = o.noiseG ?? 0;
     if (noise) { x += noise * gauss(); y += noise * gauss(); z += noise * gauss(); }
     samples[i * 3] = clamp(x);

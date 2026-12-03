@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import React from 'react';
-import { DEFAULT_LIMITS, LOCATIONS, evaluate, summaryLine } from '@/analysis';
+import { LOCATIONS, evaluate, summaryLine } from '@/analysis';
 import { statusColor } from '@/report/build';
-import { listUnfiledTests, useStored } from '@/storage';
+import { listUnfiledTests, testRules, useStored } from '@/storage';
 import { Card, Info, LinkRow, Screen, Small } from '@/ui/components';
 import { formatDate } from '@/ui/theme';
 
@@ -15,7 +15,7 @@ export default function Unfiled() {
         <Card>
           {tests!.map((t, i) => {
             const done = LOCATIONS.filter((k) => t.corners[k]).length;
-            const e = evaluate(t.corners, DEFAULT_LIMITS);
+            const e = evaluate(t.corners, testRules(t.test, null).limits);
             return (
               <LinkRow
                 key={t.test.id}

@@ -7,7 +7,7 @@
  *
  * Method, in plain words:
  *  1. Convert counts to g. The average of each axis is gravity: it shows which
- *     way up the sensor is, gives the inclination, and is then removed.
+ *     way up the sensor is, and is then removed.
  *  2. Line the sensor's axes up with the machine (see "Axes" below).
  *  3. The strongest frequency is the running speed (rpm = Hz x 60).
  *  4. A sine wave at that frequency is fitted to each axis. Its size is the
@@ -18,7 +18,7 @@
 import { fft, nextPow2 } from './fft';
 import type { AnalyzeOptions, AxisResult, RawCapture, ReadingResult } from './types';
 
-export const ANALYSIS_VERSION = 1;
+export const ANALYSIS_VERSION = 2;
 
 /** Standard gravity, m/s^2. */
 export const G0 = 9.80665;
@@ -33,6 +33,8 @@ const NO_SIGNAL_G = 0.05;
 const UNSTEADY_SPREAD = 0.1;
 const ROUGH_LIMIT = 0.2;
 const CHART_MAX_HZ = 200;
+/** A side plate is vertical. Past this lean the sensor is taken to be somewhere else. */
+const MAX_LEAN_DEG = 30;
 
 /** stroke (mm, peak to peak) for an acceleration amplitude in g at a frequency. */
 export function strokeMmFromG(g: number, hz: number): number {
@@ -137,16 +139,18 @@ function decimate(data: Float64Array, from: number, to: number, maxPoints: numbe
 }
 
 /**
- * Axes. The sensor reports X along its FLOW arrow, Y toward its UP mark and Z
- * out of the lid. The machine's axes are X along flow toward discharge, Y up
- * and Z toward the right side (right as seen from the feed end).
+ * Axes. The sensor can be stuck on any way round. All that is fixed is that
+ * its magnets are against the side plate, so its Z axis points out of the lid,
+ * away from the machine. Everything else is worked out here:
  *
- * The lid always faces away from the machine, so one fixed set of markings
- * cannot have both the arrow toward discharge and UP at the top on both side
- * plates. The rule is: the FLOW arrow always points at the discharge end. On
- * one side that puts the sensor upside down, which gravity reveals, and Y is
- * turned round here. Z is turned round on the left side so it always points
- * the same way across the machine.
+ *  - Gravity (the average of the capture) shows which way is up in the
+ *    sensor's own X-Y plane. That gives the machine's vertical axis.
+ *  - The horizontal axis is at right angles to it. Which way along it is
+ *    "toward discharge" follows from which side plate the sensor is on, and
+ *    that comes from the location the user picked.
+ *
+ * Machine axes: X horizontal toward discharge, Y up, Z toward the right side
+ * (right as seen from the feed end).
  */
 export function analyzeCapture(capture: RawCapture, options: AnalyzeOptions = {}): ReadingResult {
   const fs = capture.sampleRateHz;
@@ -171,15 +175,25 @@ export function analyzeCapture(capture: RawCapture, options: AnalyzeOptions = {}
   });
 
   // 2. Into machine axes, with gravity removed.
-  const sensorUpsideDown = mean[1] < 0;
-  const sign = [1, sensorUpsideDown ? -1 : 1, options.side === 'left' ? -1 : 1];
-  for (let a = 0; a < 3; a++) {
-    const d = axes[a];
-    for (let i = 0; i < n; i++) d[i] = (d[i] - mean[a]) * sign[a];
-    mean[a] *= sign[a];
+  const inPlane = Math.hypot(mean[0], mean[1]);
+  // How far the sensor's face is from vertical. Near 0 on a side plate, 90 lying flat.
+  const leanDeg = (Math.atan2(Math.abs(mean[2]), inPlane) * 180) / Math.PI;
+  const notOnSidePlate = leanDeg > MAX_LEAN_DEG;
+  // Unit vector pointing up, in the sensor's X-Y plane. If the sensor is lying flat there is no telling, so its own Y is used.
+  const ux = inPlane > 0.2 ? mean[0] / inPlane : 0;
+  const uy = inPlane > 0.2 ? mean[1] / inPlane : 1;
+  const mountAngleDeg = (Math.atan2(ux, uy) * 180) / Math.PI;
+  const side = options.side === 'left' ? -1 : 1;
+  {
+    const [sx, sy, sz] = axes;
+    for (let i = 0; i < n; i++) {
+      const x = sx[i] - mean[0];
+      const y = sy[i] - mean[1];
+      sx[i] = (x * uy - y * ux) * side; // horizontal, toward discharge
+      sy[i] = x * ux + y * uy; // up
+      sz[i] = (sz[i] - mean[2]) * side; // toward the right side
+    }
   }
-  const inclinationDeg = (Math.atan2(-mean[0], mean[1]) * 180) / Math.PI;
-  const leanDeg = (Math.atan2(mean[2], mean[1]) * 180) / Math.PI;
 
   // 3. Running speed: the strongest peak in the spectrum.
   const size = nextPow2(n * 2);
@@ -328,9 +342,8 @@ export function analyzeCapture(capture: RawCapture, options: AnalyzeOptions = {}
     x: axisResult(0),
     y: axisResult(1),
     z: axisResult(2),
-    inclinationDeg: round(inclinationDeg, 1),
+    mountAngleDeg: round(mountAngleDeg, 1),
     leanDeg: round(leanDeg, 1),
-    sensorUpsideDown,
     quality: {
       clipped,
       unsteady: !noSignal && amplitudeSpread > UNSTEADY_SPREAD,
@@ -338,6 +351,7 @@ export function analyzeCapture(capture: RawCapture, options: AnalyzeOptions = {}
       rough: !noSignal && roughness > ROUGH_LIMIT,
       roughness: round(roughness, 3),
       noSignal,
+      notOnSidePlate,
     },
     charts: {
       orbit: {

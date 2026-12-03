@@ -61,7 +61,7 @@ describe('report from real analysis results', () => {
   it('builds a PDF page per location with every chart', () => {
     const report = buildReport(readings, DEFAULT_LIMITS, 900, 'in');
     const html = buildReportHtml({
-      test: { id: 't', machineId: null, name: 'Check <1>', description: 'a & b', testedBy: '', loadCondition: 'underLoad', createdAt: 0 },
+      test: { id: 't', machineId: null, name: 'Check <1>', description: 'a & b', testedBy: '', loadCondition: 'underLoad', createdAt: 0, limits: null, nameplateRpm: null },
       machine: null, path: null, readings, report, change: null, units: 'in',
     });
     expect(html.match(/class="page"/g)).toHaveLength(4);

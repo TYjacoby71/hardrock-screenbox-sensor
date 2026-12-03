@@ -6,7 +6,7 @@ import { statusColor } from '@/report/build';
 import { trendSvg } from '@/report/charts';
 import {
   DRIVE_SHORT, LOAD_LABELS, MOTION_LABELS, MOUNTING_SHORT, SCREENING_LABELS, addTest, deleteMachine, duplicateMachine, getAreaPath,
-  getMachine, getTrend, listTests, pathText, replaceBox, useStored, useUnits,
+  getMachine, getTrend, listTests, pathText, replaceBox, testRules, useStored, useUnits,
 } from '@/storage';
 import { Chart } from '@/ui/Chart';
 import { Button, Card, Confirm, Menu, Pair, Screen, SectionTitle, Small, openMachineSetup, s } from '@/ui/components';
@@ -31,8 +31,10 @@ export default function MachineScreen() {
     { k: 'Decks', v: machine.decks ? String(machine.decks) : '—' },
     { k: 'Nameplate speed', v: machine.nameplateRpm ? `${machine.nameplateRpm} rpm` : '—' },
     { k: 'Nameplate stroke', v: machine.nameplateStrokeMm ? formatLength(machine.nameplateStrokeMm, units) : '—' },
-    { k: 'Static load', v: machine.staticLoad || '—' },
     { k: 'Screening', v: machine.screening ? SCREENING_LABELS[machine.screening] : '—' },
+    // The loads are advanced data: shown only once someone has filled them in.
+    ...(machine.staticLoad ? [{ k: 'Static load', v: machine.staticLoad }] : []),
+    ...(machine.dynamicLoad ? [{ k: 'Dynamic load', v: machine.dynamicLoad }] : []),
   ];
 
   // Trend: default to the location whose stroke has moved the most.
@@ -42,7 +44,8 @@ export default function MachineScreen() {
   };
   const trendKey = trendAt ?? LOCATIONS.reduce((a, b) => (spread(b) > spread(a) ? b : a), LOCATIONS[0]);
   const points = trend?.[trendKey] ?? [];
-  const latestEval = tests && tests[0] ? evaluate(tests[0].corners, machine.limits, machine.nameplateRpm) : null;
+  const rulesFor = (t: NonNullable<typeof tests>[number]) => testRules(t.test, machine);
+  const latestEval = tests && tests[0] ? evaluate(tests[0].corners, rulesFor(tests[0]).limits, rulesFor(tests[0]).nameplateRpm) : null;
   const latestFlagged = !!latestEval?.findings.some((f) => (f.check === 'stroke' || f.check === 'lateral') && f.location === trendKey);
 
   const startTest = async () => router.push(`/test/${await addTest(id, `${formatShortDate(Date.now())} routine check`)}`);
@@ -114,7 +117,7 @@ export default function MachineScreen() {
         <Card>
           {tests!.map((t, i) => {
             const done = LOCATIONS.filter((k) => t.corners[k]).length;
-            const e = evaluate(t.corners, machine.limits, machine.nameplateRpm);
+            const e = evaluate(t.corners, rulesFor(t).limits, rulesFor(t).nameplateRpm);
             return (
               <Pressable key={t.test.id} onPress={() => router.push(done ? `/test/${t.test.id}/report` : `/test/${t.test.id}`)} accessibilityRole="link"
                 style={[{ minHeight: 60, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }, i < tests!.length - 1 && s.rowDivider]}>

@@ -72,6 +72,13 @@ export interface Test {
   testedBy: string;
   loadCondition: LoadCondition;
   createdAt: number;
+  /**
+   * The warning limits this test was judged against, frozen when its last
+   * reading was saved. Null until the first reading.
+   */
+  limits: WarningLimits | null;
+  /** Nameplate speed at that time, frozen with the limits. */
+  nameplateRpm: number | null;
 }
 
 /** The few numbers lists, trends and warnings need, kept apart from the heavy chart data. */

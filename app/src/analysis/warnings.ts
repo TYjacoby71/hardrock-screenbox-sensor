@@ -20,6 +20,7 @@ export interface CornerValues {
   unsteady?: boolean;
   rough?: boolean;
   noSignal?: boolean;
+  notOnSidePlate?: boolean;
 }
 
 export type Corners = Partial<Record<LocationKey, CornerValues>>;
@@ -31,7 +32,7 @@ export type Finding =
   | { check: 'speed'; severity: Severity; locations: LocationKey[]; rpm: number; nameplateRpm: number; pctOff: number; limitPct: number }
   | { check: 'angle'; severity: Severity; location: LocationKey; diffDeg: number; limitDeg: number }
   | { check: 'angleEnds'; severity: Severity; feedDeg: number; dischargeDeg: number; limitDeg: number }
-  | { check: 'quality'; severity: Severity; location: LocationKey; problem: 'clipped' | 'unsteady' | 'rough' | 'noSignal' };
+  | { check: 'quality'; severity: Severity; location: LocationKey; problem: 'clipped' | 'unsteady' | 'rough' | 'noSignal' | 'notOnSidePlate' };
 
 export interface Evaluation {
   findings: Finding[];
@@ -63,6 +64,7 @@ export function evaluate(corners: Corners, limits: WarningLimits, nameplateRpm?:
       if (c.clipped) findings.push({ check: 'quality', severity: 'caution', location: k, problem: 'clipped' });
       if (c.unsteady) findings.push({ check: 'quality', severity: 'caution', location: k, problem: 'unsteady' });
       if (c.rough) findings.push({ check: 'quality', severity: 'caution', location: k, problem: 'rough' });
+      if (c.notOnSidePlate) findings.push({ check: 'quality', severity: 'caution', location: k, problem: 'notOnSidePlate' });
     }
   }
 
@@ -194,6 +196,7 @@ export function describeFinding(f: Finding, units: Units): string {
         case 'clipped': return `${LOCATION_NAMES[f.location]} reading hit the sensor's ceiling, so its numbers read low. Read again; if it repeats, the machine is beyond this sensor's range.`;
         case 'unsteady': return `${LOCATION_NAMES[f.location]} signal was unsteady during the reading. Read again with the machine at steady speed and load.`;
         case 'rough': return `${LOCATION_NAMES[f.location]} orbit is rough. Reseat the sensor flat on the side plate and read again.`;
+        case 'notOnSidePlate': return `${LOCATION_NAMES[f.location]} reading was taken with the sensor not on an upright side plate, so its directions cannot be trusted. Put the magnets flat on the side plate and read again.`;
         case 'noSignal': return `${LOCATION_NAMES[f.location]} shows no vibration. Check the machine is running and the sensor is on the side plate.`;
       }
   }

@@ -6,7 +6,7 @@ import {
   type LocationKey, type RawCapture, type ReadingResult,
 } from '@/analysis';
 import type { PreviewMsg } from '@/sensor/protocol';
-import { getSensorSession, getSensorSnapshot, prepareDemoReading, takeBaseline, useSensor } from '@/sensor/store';
+import { getSensorSession, getSensorSnapshot, prepareDemoReading, useSensor } from '@/sensor/store';
 import { getMachine, getTest, saveReading, summarize, useStored, useUnits } from '@/storage';
 import { Button, Card, Notice, Pair, Screen, Small, goUp, s } from '@/ui/components';
 import { colors } from '@/ui/theme';
@@ -26,8 +26,6 @@ export default function ReadingScreen() {
   const machine = useStored(async () => { const t = await getTest(id); return t?.test.machineId ? getMachine(t.test.machineId) : null; }, [id]).data;
   const [phase, setPhase] = useState<Phase>({ name: 'idle' });
   const [preview, setPreview] = useState<PreviewMsg | null>(null);
-  const [zeroing, setZeroing] = useState(false);
-  const [zeroError, setZeroError] = useState<string | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
@@ -48,12 +46,6 @@ export default function ReadingScreen() {
     return () => { stop(); setPreview(null); };
   }, [connected, phase.name, location, machine?.nameplateRpm, machine?.nameplateStrokeMm]);
 
-  const baseline = async () => {
-    setZeroing(true); setZeroError(null);
-    try { await takeBaseline(); } catch (e) { setZeroError((e as Error).message); }
-    if (alive.current) setZeroing(false);
-  };
-
   const start = async () => {
     const session = getSensorSession();
     if (!session) return;
@@ -73,9 +65,9 @@ export default function ReadingScreen() {
   };
 
   const keep = async () => {
-    if (phase.name !== 'done') return;
+    if (phase.name !== 'done' || unusable) return;
     const snap = getSensorSnapshot();
-    await saveReading({ testId: id, location, capture: phase.capture, result: phase.result, sensorName: snap.name ?? '', firmware: snap.firmware ?? '', baseline: snap.baseline });
+    await saveReading({ testId: id, location, capture: phase.capture, result: phase.result, sensorName: snap.name ?? '', firmware: snap.firmware ?? '' });
     const doneAfter = new Set([...LOCATIONS.filter((k) => overview?.corners[k]), location]);
     if (doneAfter.size === 4) router.replace(`/test/${id}/report`);
     else goUp(`/test/${id}`);
@@ -86,6 +78,8 @@ export default function ReadingScreen() {
     ? evaluate({ [location]: summarize(result) }, limits).findings.filter((f) => f.check === 'quality' || f.check === 'lateral').map((f) => describeFinding(f, units))
     : [];
   const lateralHigh = !!result && (result.lateralMm > limits.lateralWarningMm || result.lateralPctOfStroke > limits.lateralWarningPctOfStroke);
+  // A reading with the machine stopped, or the sensor not on the side plate, is never saved.
+  const unusable = !!result && (result.quality.noSignal || result.quality.notOnSidePlate);
   const busy = phase.name === 'capturing' || phase.name === 'transferring' || phase.name === 'analysing';
 
   const stepLabel = (text: string, color: string) => <Text style={{ fontSize: 13, fontWeight: '600', color }}>{text}</Text>;
@@ -113,25 +107,10 @@ export default function ReadingScreen() {
 
       {connected && (
         <>
-          <Card style={{ paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={[s.flex, { gap: 3 }]}>
-              {sensor.baseline ? stepLabel('Step 1 · Done', colors.green) : stepLabel('Step 1', colors.blue)}
-              {stepTitle('Baseline')}
-              <Small>{sensor.baseline
-                ? `Sensor zeroed while held still, off the machine. It read ${sensor.baseline.magnitudeG.toFixed(2)} g at rest.`
-                : 'Hold the sensor still, off the machine, and tap Zero. Done once per visit.'}</Small>
-            </View>
-            <Button kind="small" label={zeroing ? 'Zeroing…' : sensor.baseline ? 'Redo' : 'Zero'} disabled={zeroing || busy} onPress={baseline} />
-          </Card>
-          {!!zeroError && <Notice>{zeroError}</Notice>}
-          {!!sensor.baseline && Math.abs(sensor.baseline.magnitudeG - 1) > 0.05 && (
-            <Notice>A sensor at rest should read 1.00 g. This one read {sensor.baseline.magnitudeG.toFixed(2)} g. Redo the baseline holding it still; if it repeats, the sensor needs checking.</Notice>
-          )}
-
           <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 6 }}>
-            {stepLabel('Step 2', colors.blue)}
-            {stepTitle('Place sensor on machine')}
-            <Small>Magnets flat on the side plate at the {end} {side} corner. FLOW arrow points to the discharge end. No rocking.</Small>
+            {stepLabel('Step 1', colors.blue)}
+            {stepTitle(`Place sensor at ${LOCATION_NAMES[location]}`)}
+            <Small>Magnets flat on the side plate at the {end} {side} corner, with the machine running. Any way up: the sensor finds its own direction from gravity. No rocking.</Small>
             {(phase.name === 'idle' || phase.name === 'error') && (
               <View style={{ marginTop: 4, paddingVertical: 10, paddingHorizontal: 12, backgroundColor: colors.bg, borderRadius: 8, flexDirection: 'row', justifyContent: 'space-between' }}>
                 <Text style={{ fontSize: 13, color: colors.text }}>Live preview</Text>
@@ -144,18 +123,18 @@ export default function ReadingScreen() {
 
           {(phase.name === 'idle' || phase.name === 'error') && (
             <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 10 }}>
-              {stepLabel('Step 3', colors.blue)}
+              {stepLabel('Step 2', colors.blue)}
               {stepTitle('Start when the sensor is in place')}
               {phase.name === 'error' && <Notice>{phase.message}</Notice>}
               {!!existing && <Small>This location already has a reading ({formatLength(existing.strokeMm, units)}). A new reading replaces it only if you keep it.</Small>}
-              <Button kind="primary" tall label={`Start ${CAPTURE_SECONDS}-second reading`} disabled={!sensor.baseline} onPress={start} />
-              {!sensor.baseline && <Small>Do the baseline in step 1 first.</Small>}
+              <Button kind="primary" tall label={`Start ${CAPTURE_SECONDS}-second reading`} onPress={start} />
+              <Small>Nothing is recorded until you tap Start, so it does not matter what the sensor did before it was on the machine.</Small>
             </Card>
           )}
 
           {busy && (
             <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 10 }}>
-              {stepLabel('Step 3', colors.blue)}
+              {stepLabel('Step 2', colors.blue)}
               <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                 <ActivityIndicator color={colors.blue} />
                 {stepTitle(phase.name === 'capturing' ? 'Reading… keep clear of the sensor' : phase.name === 'transferring' ? 'Bringing the reading to the phone' : 'Working out the numbers')}
@@ -168,7 +147,7 @@ export default function ReadingScreen() {
 
           {result && (
             <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 12 }}>
-              {stepLabel('Step 3 · Reading captured', colors.green)}
+              {stepLabel(unusable ? 'Step 2 · Reading not usable' : 'Step 2 · Reading captured', unusable ? colors.amber : colors.green)}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: -12 }}>
                 {stat('Stroke', formatLength(result.strokeMm, units))}
                 {stat('G-force', `${result.gForce.toFixed(1)} g`)}
@@ -176,11 +155,15 @@ export default function ReadingScreen() {
                 {stat('Lateral', formatLength(result.lateralMm, units), lateralHigh)}
               </View>
               {notes.map((n) => <Notice key={n}>{n}</Notice>)}
-              {notes.length > 0 && <Small>Check the sensor is seated flat and read again, or keep this reading.</Small>}
-              <Pair>
-                <Button label="Read again" onPress={() => setPhase({ name: 'idle' })} />
-                <Button kind="primary" label="Keep reading" onPress={keep} />
-              </Pair>
+              {notes.length > 0 && !unusable && <Small>Check the sensor is seated flat and read again, or keep this reading.</Small>}
+              {unusable ? (
+                <Button kind="primary" label="Read again" onPress={() => setPhase({ name: 'idle' })} />
+              ) : (
+                <Pair>
+                  <Button label="Read again" onPress={() => setPhase({ name: 'idle' })} />
+                  <Button kind="primary" label="Keep reading" onPress={keep} />
+                </Pair>
+              )}
             </Card>
           )}
         </>

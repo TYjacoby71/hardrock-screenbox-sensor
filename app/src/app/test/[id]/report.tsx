@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { DEFAULT_LIMITS, LOCATIONS, LOCATION_NAMES, LOCATION_SHORT, formatLength, type LocationKey } from '@/analysis';
+import { LOCATIONS, LOCATION_NAMES, LOCATION_SHORT, formatLength, type LocationKey } from '@/analysis';
 import { buildReport, changeSince, cornersOf } from '@/report/build';
 import { orbitSvg, pickGridStep } from '@/report/charts';
 import { buildReportHtml } from '@/report/pdf';
 import { exportPdf, sendPdf } from '@/report/share';
-import { LOAD_LABELS, getAreaPath, getMachine, getPreviousTest, getTest, listReadings, pathText, setUnits, useStored, useUnits } from '@/storage';
+import { LOAD_LABELS, getAreaPath, getMachine, getPreviousTest, getTest, listReadings, pathText, setUnits, testRules, useStored, useUnits } from '@/storage';
 import { Chart } from '@/ui/Chart';
 import { Button, Card, Notice, Screen, SectionTitle, Small, s } from '@/ui/components';
 import { machineTypeSentence } from '@/ui/machineText';
@@ -29,7 +29,8 @@ export default function ReportScreen() {
   if (!data) return <Screen back={{ label: 'Back', href: '/' }} title="Vibration report">{data === null && <Small>This test is no longer on this device.</Small>}</Screen>;
 
   const { test, machine, path, readings, previous } = data;
-  const report = buildReport(readings, machine?.limits ?? DEFAULT_LIMITS, machine?.nameplateRpm ?? null, units);
+  const rules = testRules(test, machine);
+  const report = buildReport(readings, rules.limits, rules.nameplateRpm, units);
   const change = previous ? changeSince(cornersOf(readings), previous.corners, previous.test.createdAt, units) : null;
   const measured = LOCATIONS.filter((k) => readings[k]);
   const grid = pickGridStep(Math.max(0, ...measured.map((k) => readings[k]!.result.strokeMm)), units);
@@ -128,7 +129,7 @@ export default function ReportScreen() {
         </Card>
       )}
       <Text style={{ fontSize: 12, lineHeight: 17, color: colors.muted }}>
-        Left and right are called standing at the feed end, looking downstream with the flow. A PDF keeps the units showing when it was exported. {machine ? 'Limits are those set on the machine; until replaced they are starting defaults.' : 'This test is not filed under a machine, so the starting default limits are used.'}
+        Left and right are called standing at the feed end, looking downstream with the flow. A PDF keeps the units showing when it was exported. The warnings are fixed with the limits in force when the last reading was taken; changing the machine's limits later does not alter this report.
       </Text>
       <View />
     </Screen>

@@ -1,4 +1,5 @@
-import { DEFAULT_LIMITS, evaluate, summaryLine } from '../analysis';
+import { evaluate, summaryLine } from '../analysis';
+import { testRules } from '../storage';
 import { statusColor } from '../report/build';
 import { DRIVE_SHORT, MOTION_LABELS, type Machine, type TestOverview } from '../storage/types';
 import { colors, plural } from './theme';
@@ -21,7 +22,8 @@ export function machineListLines(m: Machine, reports: number, latest: TestOvervi
   const line = [m.copiedFrom && !reports ? `Copied from ${m.copiedFrom}` : type || null, reportsText].filter(Boolean).join(' · ');
   if (m.archivedAt) return { line, extra: m.serial ? `Replaced box · Serial ${m.serial}` : 'Replaced box', extraColor: colors.muted };
   if (latest && Object.keys(latest.corners).length > 0) {
-    const e = evaluate(latest.corners, m.limits ?? DEFAULT_LIMITS, m.nameplateRpm);
+    const rules = testRules(latest.test, m);
+    const e = evaluate(latest.corners, rules.limits, rules.nameplateRpm);
     return { line, extra: `Last test: ${summaryLine(e).toLowerCase()}`, extraColor: statusColor(e) };
   }
   if (!m.serial && !m.photoUri) return { line, extra: 'Add serial number and photo' };

@@ -88,10 +88,6 @@ export default function MachineSetup() {
         <Field label="Speed (rpm)" value={numText(machine.nameplateRpm)} keyboardType="decimal-pad" onSave={(t) => save({ nameplateRpm: numberOrNull(t) })} />
         <Field label={lengthLabel('Stroke')} value={lengthInputText(machine.nameplateStrokeMm, units)} keyboardType="decimal-pad" onSave={(t) => save({ nameplateStrokeMm: parseLengthToMm(t, units) })} />
       </Pair>
-      <Pair>
-        <Field label="Static load" value={machine.staticLoad} placeholder="Optional" onSave={(t) => save({ staticLoad: t })} />
-        <Field label="Dynamic load" value={machine.dynamicLoad} placeholder="Optional" onSave={(t) => save({ dynamicLoad: t })} />
-      </Pair>
 
       <SectionTitle>Warning limits</SectionTitle>
       <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 12 }}>
@@ -130,7 +126,7 @@ export default function MachineSetup() {
       </Pressable>
       {advancedOpen && (
         <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 12 }}>
-          <Small>Screen media and added parts change the static weight, so record them here when known.</Small>
+          <Small>Fill in what you already know. Screen media and added parts change the static weight, so record them here when known.</Small>
           {Array.from({ length: deckCount }, (_, i) => (
             <React.Fragment key={i}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Deck {i + 1} media</Text>
@@ -145,6 +141,10 @@ export default function MachineSetup() {
             </React.Fragment>
           ))}
           <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Machine and duty</Text>
+          <Pair>
+            <Field label="Static load" value={machine.staticLoad} placeholder="If known" onSave={(t) => save({ staticLoad: t })} />
+            <Field label="Dynamic load" value={machine.dynamicLoad} placeholder="If known" onSave={(t) => save({ dynamicLoad: t })} />
+          </Pair>
           <Pair>
             <Field label="Added weight" value={advanced.addedWeight} placeholder="Liners, spray bars" onSave={(t) => saveAdvanced({ addedWeight: t })} />
             <Field label="Motor power" value={advanced.motorPower} placeholder="Optional" onSave={(t) => saveAdvanced({ motorPower: t })} />

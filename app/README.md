@@ -48,7 +48,7 @@ To give the app to someone else for testing without the server running, use `eas
 ## Checking the code
 
 ```bash
-npm test             # 38 tests: measurement math, warning rules, sensor messages, report
+npm test             # 39 tests: measurement math, warning rules, sensor messages, report
 npm run typecheck    # catches mistakes in the code without running it
 ```
 

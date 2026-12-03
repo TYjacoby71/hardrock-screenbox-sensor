@@ -115,24 +115,26 @@ A 10-second capture is about 8,330 samples: 50 KB in about 209 packets. The firm
 
 ## Axes and how the sensor sits on the machine
 
-The firmware reports, whatever way the chip is soldered on the board:
+The firmware reports three axes that are fixed to the enclosure:
 
-- **X** along the FLOW arrow on the lid.
-- **Y** toward the UP mark.
-- **Z** out of the lid, away from the machine.
+- **Z** out of the lid, away from the machine. This one matters.
+- **X** and **Y** flat in the plane of the base, at right angles to each other, forming a right-handed set with Z (X across, Y up, Z toward you when looking at the lid). Which way they point on the enclosure does not matter.
 
-The lid always faces away from the machine. One fixed set of markings therefore cannot have the arrow toward discharge and UP at the top on both side plates: on one side, one of them must be reversed.
+The magnets always go against the side plate and the lid always faces away from the machine. Beyond that the sensor can be turned any way round. The app works out the rest from two things:
 
-**Rule used by the app: the FLOW arrow always points at the discharge end.** On one side of the machine that puts the sensor upside down. The app sees this from gravity (the average of Y is negative) and turns Y round by itself. It turns Z round for left-side locations so lateral always points the same way across the machine. The result is that left and right orbits are drawn the same way round, which the existing sensor's report does not do.
+1. **Gravity.** Over a 10 second capture the vibration averages out and gravity is left. That gives the direction of "up" in the sensor's X-Y plane, and the app rotates the data so Y is vertical.
+2. **The corner the user picked.** On a right-side location, flow runs one way across the sensor's face; on a left-side location it runs the other way. The app flips the along-flow and lateral axes for left-side locations, so every orbit is drawn the same way round, discharge to the right.
 
-If the arrow is pointed the wrong way at one corner, that corner's orbit comes out mirrored and the stroke-angle check flags it.
+So there is no arrow to line up. If the reading is recorded against the wrong side of the machine, that corner's orbit comes out mirrored and the stroke-angle check flags it.
 
-## Baseline
+Two limits follow from this:
 
-The wireframe has the baseline taken with the sensor held still, off the machine. Off the machine it cannot tell the deck slope, so the app uses the two measurements like this:
+- If gravity is mostly along Z (the lid leaning more than 30 degrees from vertical), the sensor is not on a side plate and the app refuses the reading.
+- "Up" is true vertical. On a sloped deck the stroke angle is therefore measured from level ground, not from the deck, and deck inclination cannot be measured.
 
-- **Baseline (ZERO):** a health check. A good sensor at rest reads 1.00 g in total. The app warns if it reads more than 5% off. It is stored with each reading.
-- **Inclination:** taken from gravity during each capture, with the sensor on the side plate. Vibration averages out over 10 seconds and gravity is left.
+## Baseline (not used)
+
+There is no baseline step. Gravity is taken from inside each capture, so nothing recorded before the user taps Start can affect a reading. The ZERO command and BASELINE message stay in the tables above as an optional bench check (a good sensor at rest reads 1.00 g in total); the app does not send ZERO and the first firmware can leave it out.
 
 ## Not covered yet
 

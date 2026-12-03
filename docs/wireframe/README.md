@@ -12,7 +12,7 @@ The `.dc.html` files are design-canvas sources. They do not render on their own 
 | 4 | Machine.dc.html | Machine: setup summary, trend, report history | 5, 6, 8 |
 | 5 | Config.dc.html | Machine setup: type, nameplate, warning limits, advanced data | 4 |
 | 6 | Test.dc.html | New test: name, description, four locations | 7, 8 |
-| 7 | Reading.dc.html | Take a reading: baseline, place sensor, start | 8 |
+| 7 | Reading.dc.html | Take a reading: place sensor, start. The baseline step drawn here was dropped (see spec.md) | 8 |
 | 8 | Report.dc.html | Report: warnings, four orbit plots, measurement grid, units switch | 9 |
 | 9 | Detail.dc.html | Location detail: per-axis values, orbit, spectrum, movement over time | 7 |
 

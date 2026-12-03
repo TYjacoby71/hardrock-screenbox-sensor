@@ -64,7 +64,6 @@ export function buildReport(readings: Partial<Record<LocationKey, Reading>>, lim
     row('G lateral', (r) => r.z.peakG.toFixed(2), 'lateral'),
     row(`Lateral (${units})`, (r) => formatLengthNumber(r.lateralMm, units), 'lateral'),
     row('Lateral / stroke', (r) => `${r.lateralPctOfStroke.toFixed(0)}%`, 'lateral'),
-    row('Inclination', (r) => `${r.inclinationDeg.toFixed(1)}°`),
   ];
 
   return {

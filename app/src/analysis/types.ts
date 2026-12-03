@@ -61,6 +61,8 @@ export interface ReadingQuality {
   roughness: number;
   /** Signal too small to analyse (machine off or sensor not on the machine). */
   noSignal: boolean;
+  /** Gravity shows the sensor was not on a vertical plate, so directions cannot be trusted. */
+  notOnSidePlate: boolean;
 }
 
 export interface ReadingResult {
@@ -79,8 +81,8 @@ export interface ReadingResult {
   /** Acceleration amplitude along the long axis of the orbit, in g. */
   gForce: number;
   /**
-   * Angle of the long axis in degrees, measured from the flow direction toward up.
-   * 0 is along the deck toward discharge, 90 is straight up. Range -90 to 90.
+   * Angle of the long axis in degrees, measured from horizontal toward up.
+   * 0 is level toward discharge, 90 is straight up. Range -90 to 90.
    */
   angleDeg: number;
   /** Peak-to-peak side-to-side movement, in mm. */
@@ -92,12 +94,10 @@ export interface ReadingResult {
   y: AxisResult;
   z: AxisResult;
 
-  /** Downhill slope of the sensor's flow axis, in degrees. Positive slopes down toward discharge. */
-  inclinationDeg: number;
-  /** Sideways lean of the side plate, in degrees. */
+  /** How the sensor happened to be turned on the plate, in degrees. For information only. */
+  mountAngleDeg: number;
+  /** How far the sensor's face was from vertical, in degrees. Near 0 on a side plate. */
   leanDeg: number;
-  /** True when gravity shows the UP mark was pointing down. Normal on one side of the machine. */
-  sensorUpsideDown: boolean;
 
   quality: ReadingQuality;
 

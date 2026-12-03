@@ -11,10 +11,10 @@ As of 2026-12-03. This is the short source of truth. Detail lives in [build-list
 - All data stored on the device. No server now. Must be expandable to cloud backup or a paid tier later.
 - Hierarchy: Company > Site > Area > Machine > Test > 4 Readings.
 - A test needs only a name and a description. Machine setup can be filled in before or after.
-- Machine record: name, model number, type, number of decks, static load (dynamic optional), serial number, photo.
+- Machine record: name, model number, type, number of decks, serial number, photo. Static and dynamic load sit under advanced data for now, filled in only when the user already knows them (owner, 2026-12-03).
 - Duplicate machine setup (never serial, photo or reports). Report history per machine. Autosave on every change.
 - Four reading locations per box. Left and right use the standard convention: standing at the feed end, looking downstream toward the discharge end.
-- Reading flow: connect sensor, baseline, "place sensor on location", start when in place.
+- Reading flow: connect sensor, select the corner, place the sensor on it, tap Start. No baseline step (owner, 2026-12-03). Nothing is recorded before Start, and a reading with no vibration or with the sensor not on the side plate is refused.
 - Report shows the motion pattern (orbit plot), g-force on X, Y and Z, a data grid for every location, and warnings for inconsistencies between corners.
 - Units: millimetres by default with an in-app switch to inches. An exported PDF keeps the units showing at export.
 - Advanced data: an optional section on machine setup for screen media and similar details, since they change the static weight.
@@ -23,25 +23,25 @@ As of 2026-12-03. This is the short source of truth. Detail lives in [build-list
 ## Proposed, not yet confirmed
 
 - Board: Seeed XIAO nRF52840 Sense (nRF52840, BLE, USB-C, charger, LSM6DS3 IMU to 16 g). Battery 400 to 500 mAh LiPo.
-- Firmware: Arduino framework; 833 Hz, 16 g range, 10 s capture; raw data sent to the phone; baseline step stores gravity direction; clipping flag.
+- Firmware: Arduino framework; 833 Hz, 16 g range, 10 s capture; raw data sent to the phone; clipping flag. No baseline step.
 - App: React Native + Expo, react-native-ble-plx, SQLite on device, expo-print for PDF.
-- Axes: X along flow, Y vertical, Z lateral. Sensor on the vertical side plate, FLOW arrow toward discharge.
+- Axes in the report: X along flow, Y vertical, Z lateral. The sensor goes on the vertical side plate, magnets against the box, turned any way round.
 - Location names: Feed Left, Feed Right, Discharge Left, Discharge Right.
 - Store all lengths in mm; convert only for display and at PDF export.
 - Screen type fields: drive (brute force / two-mass / other), motion (linear / circular / elliptical), mounting (horizontal / inclined / multi-slope), decks 1 to 4, wet or dry, nameplate speed and stroke, static and dynamic load.
 - Advanced data fields: per deck media type, opening, wire or panel size, media weight; added weight, motor power, spring type and count, feed rate, material and notes.
 - Default warning limits, editable per machine: see the table in build-list.md. They come from industry articles, not manufacturer specs.
 
-## Decided while building the app (2026-12-03), for the owner to confirm
+## Decided while building the app (2026-12-03)
 
-- **Sensor orientation.** The FLOW arrow always points at the discharge end. On one side of the machine the sensor is then upside down; the app detects that from gravity and corrects it. Reason and detail in [ble-protocol.md](ble-protocol.md), "Axes".
-- **Baseline.** Taken off the machine as in the wireframe, it works as a sensor health check (should read 1.00 g). Deck inclination comes from gravity during each capture instead.
+- **Sensor orientation (owner decision).** The sensor works however it is stuck on, as long as the magnets are flat on the side plate. It finds "up" from gravity during each capture, and the corner the user picked tells it which side of the machine it is on, so flow direction and lateral follow. No arrow or UP mark to line up. Putting it on the right corner is up to the user. Detail in [ble-protocol.md](ble-protocol.md), "Axes".
+- **No baseline (owner decision).** Gravity is measured inside each 10 second capture, so there is nothing to zero beforehand. Because the sensor can be at any angle, deck inclination is no longer reported. Vertical means true vertical, so on a sloped deck the stroke angle is measured from level ground, not from the deck.
 - **Stroke and g-force** are taken from a sine wave fitted at the running speed, so they always satisfy the formula in the build list. Stroke is the long axis of the orbit; lateral is the peak-to-peak side movement.
 - **Stroke angle** is measured from the flow direction toward up: 0 is along the deck, 90 is straight up. The angle check compares each corner with the average of the other three, or the feed end with the discharge end when the two ends differ as a pair. It is skipped on round (circular) orbits.
-- **Reading quality** has three flags: clipped, unsteady (amplitude changed more than 10% during the capture) and rough orbit (more than 20% of the movement is not at the running speed or its harmonics).
-- **Warning limits on old reports** follow the machine's current limits. They are not frozen at test time. An exported PDF is of course fixed.
+- **Reading quality** has three flags that can be kept: clipped, unsteady (amplitude changed more than 10% during the capture) and rough orbit (more than 20% of the movement is not at the running speed or its harmonics). Two more stop a reading being saved at all: no vibration (under 0.05 g), and sensor not on the side plate (its face leaning more than 30 degrees from vertical).
+- **Old reports do not change (owner decision).** Each test stores the warning limits and nameplate speed it was judged against, fixed when its last reading is saved. Editing the machine's limits later affects new tests only.
 - **Static load, dynamic load and the advanced data fields** are free text, so "4,200 kg" or "9,250 lb" can be typed as written on site.
-- **Quick tests** use the starting default limits until they are filed under a machine.
+- **Quick tests** use the starting default limits, and keep them if filed under a machine later.
 - **Demo sensor.** The app can run against a built-in pretend sensor. Its reports are labelled as demo data.
 - **Bundle id** is a placeholder (`com.example.screenboxanalyzer`) in `app/src/config/brand.json`. It must be set before the first store build and cannot change afterward.
 

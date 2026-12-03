@@ -38,8 +38,6 @@ export class DemoSensor implements SensorLink {
   private sendToken = 0;
   /** The motion the next capture will contain. The app sets this per location in demo mode. */
   motion: SynthOptions = { hz: 15, strokeMm: 9, angleDeg: 45, lateralMm: 0.6, noiseG: 0.03 };
-  /** True for a location where the real sensor would sit upside down. */
-  upsideDown = false;
 
   constructor(private options: DemoOptions = {}) {}
 
@@ -92,7 +90,6 @@ export class DemoSensor implements SensorLink {
         await this.wait(this.options.captureMs ?? 3000);
         if (token !== this.sendToken || this.closed) return;
         const capture = synthCapture({ ...this.motion, durationS: seconds, sampleRateHz: 833.4, seed: Math.floor(Math.random() * 1e9) });
-        if (this.upsideDown) for (let i = 0; i < capture.samples.length; i++) if (i % 3 !== 0) capture.samples[i] = -capture.samples[i];
         this.captureBytes = samplesToBytes(capture.samples);
         const perPacket = this.options.samplesPerPacket ?? 40;
         const sampleCount = capture.samples.length / 3;

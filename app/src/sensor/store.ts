@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 import { DemoSensor } from './demoSensor';
 import type { FoundSensor, SensorLink } from './link';
-import { SensorSession, type Baseline } from './session';
+import { SensorSession } from './session';
 
 export type ConnectionStatus = 'disconnected' | 'connecting' | 'connected';
 
@@ -14,12 +14,10 @@ export interface SensorSnapshot {
   isDemo: boolean;
   batteryPct: number | null;
   firmware: string | null;
-  /** Kept for the life of the connection, so it is done once per visit, not once per corner. */
-  baseline: Baseline | null;
   error: string | null;
 }
 
-let snapshot: SensorSnapshot = { status: 'disconnected', name: null, isDemo: false, batteryPct: null, firmware: null, baseline: null, error: null };
+let snapshot: SensorSnapshot = { status: 'disconnected', name: null, isDemo: false, batteryPct: null, firmware: null, error: null };
 let session: SensorSession | null = null;
 const listeners = new Set<() => void>();
 
@@ -48,10 +46,10 @@ async function adopt(link: SensorLink) {
     link.onDisconnect(() => {
       if (session === s) {
         session = null;
-        set({ status: 'disconnected', name: null, batteryPct: null, firmware: null, baseline: null });
+        set({ status: 'disconnected', name: null, batteryPct: null, firmware: null });
       }
     });
-    set({ status: 'connected', name: link.name, isDemo: link.isDemo, batteryPct: s.batteryPct, firmware: info.firmware, baseline: null, error: null });
+    set({ status: 'connected', name: link.name, isDemo: link.isDemo, batteryPct: s.batteryPct, firmware: info.firmware, error: null });
   } catch (e) {
     await s.close().catch(() => {});
     throw e;
@@ -83,14 +81,7 @@ export async function disconnectSensor(): Promise<void> {
   const s = session;
   session = null;
   if (s) await s.close().catch(() => {});
-  set({ status: 'disconnected', name: null, batteryPct: null, firmware: null, baseline: null });
-}
-
-export async function takeBaseline(): Promise<Baseline> {
-  if (!session) throw new Error('No sensor connected.');
-  const baseline = await session.zero();
-  set({ baseline });
-  return baseline;
+  set({ status: 'disconnected', name: null, batteryPct: null, firmware: null });
 }
 
 /** "Sensor SB-01 connected · Battery 82%" */
@@ -120,9 +111,9 @@ export function prepareDemoReading(location: string, nameplateRpm: number | null
     angleDeg: corner.angleDeg,
     lateralMm: corner.lateral * ((nameplateStrokeMm ?? 9) / 9),
     wanderMm: corner.wanderMm * ((nameplateStrokeMm ?? 9) / 9),
-    inclinationDeg: 0.5,
+    // Stuck on at a different angle each time, as a real one would be.
+    rotationDeg: Math.round(Math.random() * 360),
+    leftSide: location.endsWith('Left'),
     noiseG: 0.03,
   };
-  // A real sensor sits upside down on one side of the machine; the demo does the same.
-  link.upsideDown = location.endsWith('Left');
 }

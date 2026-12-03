@@ -133,7 +133,7 @@ export function buildReportHtml(input: PdfInput): string {
 
   const foot = `<div class="foot">
     Left and right are named standing at the feed end, looking downstream with the material flow. Lengths are in ${units === 'mm' ? 'millimetres' : 'inches'}, as showing when this report was exported.
-    Warning limits are those set on the machine; unless replaced with the manufacturer's figures they are general starting values, not manufacturer specifications.
+    Warnings use the limits set on the machine when the test was taken; unless replaced with the manufacturer's figures they are general starting values, not manufacturer specifications.
     ${demo ? '<b>Demo data: these readings came from the app\'s demo sensor, not a real machine.</b>' : ''}
     ${brand.reportFooter ? `<br>${esc(brand.reportFooter)}` : ''}
   </div>`;
@@ -145,16 +145,16 @@ export function buildReportHtml(input: PdfInput): string {
     const stat = (label: string, v: string) => `<div><b>${label}</b><span>${v}</span></div>`;
     const axis = (label: string, a: typeof x.x, flag: boolean) =>
       `<tr${flag ? ' class="flagtext"' : ''}><td>${label}</td><td>±${a.peakG.toFixed(2)}</td><td>${a.minG.toFixed(2)} / ${a.maxG.toFixed(2)}</td><td>${formatLength(a.strokeMm, units)}</td></tr>`;
-    const quality = [x.quality.clipped && 'hit sensor ceiling', x.quality.unsteady && 'unsteady', x.quality.rough && 'rough orbit', x.quality.noSignal && 'no vibration'].filter(Boolean).join(', ');
+    const quality = [x.quality.clipped && 'hit sensor ceiling', x.quality.unsteady && 'unsteady', x.quality.rough && 'rough orbit', x.quality.noSignal && 'no vibration', x.quality.notOnSidePlate && 'not on a side plate'].filter(Boolean).join(', ');
     return `<div class="page">
       ${header(LOCATION_NAMES[k])}
       <div class="muted small" style="margin-top:6pt">${formatDateTime(r.capturedAt)} · ${x.durationS.toFixed(0)}-second capture · ${x.sampleRateHz.toFixed(1)} samples per second${r.sensorName ? ` · sensor ${esc(r.sensorName)}` : ''} · reading quality: ${quality || 'good'}</div>
       <div class="stats">
         ${stat('Stroke', formatLength(x.strokeMm, units))}${stat('G-force', `${x.gForce.toFixed(2)} g`)}${stat('Speed', `${x.rpm.toFixed(0)} rpm`)}
-        ${stat('Frequency', `${x.frequencyHz.toFixed(1)} Hz`)}${stat('Angle', `${x.angleDeg.toFixed(0)}°`)}${stat('Inclination', `${x.inclinationDeg.toFixed(1)}°`)}
+        ${stat('Frequency', `${x.frequencyHz.toFixed(1)} Hz`)}${stat('Angle', `${x.angleDeg.toFixed(0)}°`)}${stat('Lateral', formatLength(x.lateralMm, units))}
       </div>
       <div class="cols">
-        <div class="chart orbit"><div class="t">Orbit, side view</div>${orbitSvg(x, { size: 280, grid, flagged, label: `${LOCATION_NAMES[k]} orbit`, caption: `Grid ${grid.label} · flow to the right` })}</div>
+        <div class="chart orbit"><div class="t">Orbit, side view</div>${orbitSvg(x, { size: 280, grid, flagged, label: `${LOCATION_NAMES[k]} orbit`, caption: `Grid ${grid.label} · discharge to the right` })}</div>
         <div>
           <table><thead><tr><th>Axis</th><th>Peak g</th><th>Min / max g</th><th>Stroke</th></tr></thead><tbody>
             ${axis('Along flow (X)', x.x, false)}${axis('Vertical (Y)', x.y, false)}${axis('Lateral (Z)', x.z, report.rows.some((row) => row.label.startsWith('Lateral (') && row.flagged[LOCATIONS.indexOf(k)]))}

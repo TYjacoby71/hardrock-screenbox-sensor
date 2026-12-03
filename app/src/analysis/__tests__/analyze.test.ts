@@ -53,10 +53,29 @@ describe('analyzeCapture', () => {
     expect(r.strokeMm).toBeCloseTo(9, 1);
   });
 
-  it('reports the deck inclination from gravity', () => {
-    const r = analyzeCapture(synthCapture({ hz: 15, strokeMm: 9, angleDeg: 45, inclinationDeg: 5 }));
-    expect(r.inclinationDeg).toBeCloseTo(5, 1);
-    expect(r.leanDeg).toBeCloseTo(0, 1);
+  it('gives the same answer however the sensor is turned on the plate, on either side', () => {
+    const motion = { hz: 15, strokeMm: 9, angleDeg: 40, lateralMm: 1, noiseG: 0.02 };
+    for (const leftSide of [false, true]) {
+      for (const rotationDeg of [0, 37, 90, 180, -120]) {
+        const r = analyzeCapture(synthCapture({ ...motion, rotationDeg, leftSide }), { side: leftSide ? 'left' : 'right' });
+        expect(r.angleDeg).toBeCloseTo(40, 0);
+        expect(r.strokeMm).toBeCloseTo(9, 1);
+        expect(r.x.strokeMm).toBeCloseTo(9 * Math.cos((40 * Math.PI) / 180), 1);
+        expect(r.lateralMm).toBeCloseTo(1, 1);
+        expect(r.quality.notOnSidePlate).toBe(false);
+      }
+    }
+  });
+
+  it('mirrors the orbit if the wrong side is picked, which the angle check then catches', () => {
+    const r = analyzeCapture(synthCapture({ hz: 15, strokeMm: 9, angleDeg: 40, leftSide: true }), { side: 'right' });
+    expect(r.angleDeg).toBeCloseTo(-40, 0);
+  });
+
+  it('flags a sensor that was not on an upright side plate', () => {
+    const r = analyzeCapture(synthCapture({ hz: 15, strokeMm: 9, angleDeg: 40, leanDeg: 80 }));
+    expect(r.quality.notOnSidePlate).toBe(true);
+    expect(analyzeCapture(synthCapture({ hz: 15, strokeMm: 9, angleDeg: 40, leanDeg: 8 })).quality.notOnSidePlate).toBe(false);
   });
 
   it('uses the sample rate the sensor measured, not the nominal one', () => {
@@ -89,20 +108,6 @@ describe('analyzeCapture', () => {
     samples.set(a.samples); samples.set(b.samples, a.samples.length);
     const r = analyzeCapture({ ...a, samples });
     expect(r.quality.unsteady).toBe(true);
-  });
-
-  it('draws left and right the same way round when the sensor is upside down on one side', () => {
-    const motion = { hz: 15, strokeMm: 9, angleDeg: 45, lateralMm: 1, inclinationDeg: 3 };
-    const upright = synthCapture(motion);
-    // The same motion seen by a sensor turned upside down about its flow arrow: Y and Z reversed.
-    const flipped = { ...upright, samples: upright.samples.map((v, i) => (i % 3 === 0 ? v : -v)) };
-    const right = analyzeCapture(upright, { side: 'right' });
-    const left = analyzeCapture(flipped, { side: 'left' });
-    expect(right.sensorUpsideDown).toBe(false);
-    expect(left.sensorUpsideDown).toBe(true);
-    expect(left.angleDeg).toBeCloseTo(right.angleDeg, 1);
-    expect(left.inclinationDeg).toBeCloseTo(3, 1);
-    expect(left.strokeMm).toBeCloseTo(right.strokeMm, 2);
   });
 
   it('keeps chart data small enough to store with the reading', () => {

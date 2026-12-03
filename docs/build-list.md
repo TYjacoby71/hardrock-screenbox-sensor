@@ -41,7 +41,7 @@ The case has one job beyond protection: the sensor chip must move exactly as the
 - **Two pieces:** a thick flat base (4 mm) and a lid, closed with M3 screws into heat-set inserts, sealed with an O-ring or silicone bead.
 - **Board mounting:** bed the board flat against the base with epoxy or silicone. No tall standoffs, which flex.
 - **Magnets:** four pot magnets in the base corners, flush with or 0.5 mm proud of the bottom face, each held by a screw. At 100 g and 6 g of vibration the shaking force is under 6 N (about 1.3 lb), so four 25 mm magnets hold with a wide margin.
-- **Orientation marks:** a raised arrow on the lid labelled FLOW, pointed at the discharge end, and an UP mark. The sensor sits on the vertical side plate, so its three axes line up with flow direction, vertical and side-to-side.
+- **Orientation marks:** none needed. The sensor sits on the vertical side plate with the magnets against the box, turned any way round; the app finds up from gravity and the side of the machine from the corner picked. A mark on the lid showing which face goes outward is enough.
 - **Openings:** USB-C port with a dust plug, a small window for the status light, a recessed power switch, an eyelet for the tether.
 - **Battery:** in its own foam-lined pocket with the wires strain-relieved.
 - **Print settings:** PETG or ASA, 4 walls, 40% infill or more, base printed flat on the bed.
@@ -53,8 +53,8 @@ The case has one job beyond protection: the sensor chip must move exactly as the
 The sensor stays simple: it records raw motion and hands it to the phone, which does the math. Improving the analysis later then needs only an app update, not a reflash of every sensor.
 
 1. **Capture:** read all three axes at 833 samples per second on the 16 g range for 10 seconds. That covers screens from slow units up to high-frequency machines near 3,600 rpm.
-2. **Bluetooth commands:** zero (baseline), start capture, send capture, battery level, sensor ID, firmware version.
-3. **Baseline:** with the sensor held still, store the gravity direction. The app uses it to remove gravity and to report deck or side-plate inclination.
+2. **Bluetooth commands:** start capture, send capture, battery level, sensor ID, firmware version.
+3. **No baseline step.** The app takes the gravity direction from each capture and uses it to work out which way up the sensor is.
 4. **Live preview:** send a quick g-force and speed estimate twice a second so the placement screen shows the sensor is seated.
 5. **Clipping flag:** mark any capture where a reading hit the 16 g ceiling, so the report never shows a silently cut-off number.
 6. **Status light:** blinking blue for ready to pair, solid blue for connected, green while capturing, red for low battery.
@@ -114,7 +114,7 @@ The app reports everything in the reference readout (see [reference/example-read
 - A side-by-side grid of all four locations with each one's difference from the average.
 - Left-side and right-side orbits drawn the same way round. The reference shows them mirrored because the sensor faces the opposite direction on each side plate.
 - Change since the last report, and a trend line per location.
-- Deck inclination from the baseline step.
+- The sensor can be stuck on any way round; the reference needs it lined up.
 
 **Starting warning limits (editable per machine):**
 

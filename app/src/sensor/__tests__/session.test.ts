@@ -69,6 +69,7 @@ describe('sensor session with the demo sensor', () => {
     expect(phases).toEqual(new Set(['capturing', 'transferring']));
     expect(capture.samples.length / 3).toBeGreaterThan(8300);
     const r = analyzeCapture(capture, { side: 'right' });
+    expect(r.quality.notOnSidePlate).toBe(false);
     expect(r.rpm).toBeCloseTo(900, 0);
     expect(r.strokeMm).toBeCloseTo(9, 1);
     await s.close();

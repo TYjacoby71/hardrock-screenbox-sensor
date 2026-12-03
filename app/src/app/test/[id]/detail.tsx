@@ -1,11 +1,11 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
-import { DEFAULT_LIMITS, LOCATIONS, LOCATION_NAMES, formatLength, formatLengthNumber, type AxisResult, type LocationKey } from '@/analysis';
+import { LOCATIONS, LOCATION_NAMES, formatLength, formatLengthNumber, type AxisResult, type LocationKey } from '@/analysis';
 import { buildReport } from '@/report/build';
 import { orbitSvg, pickGridStep, spectrumSvg, waveSvg } from '@/report/charts';
 import { captureToCsv, shareCsv } from '@/report/share';
-import { getMachine, getRawCapture, getTest, listReadings, useStored, useUnits } from '@/storage';
+import { getMachine, getRawCapture, getTest, listReadings, testRules, useStored, useUnits } from '@/storage';
 import { Chart } from '@/ui/Chart';
 import { Button, Card, Notice, Pair, Screen, Small, s } from '@/ui/components';
 import { colors, formatDate } from '@/ui/theme';
@@ -28,7 +28,8 @@ export default function DetailScreen() {
   }
 
   const r = reading.result;
-  const report = buildReport(data.readings, data.machine?.limits ?? DEFAULT_LIMITS, data.machine?.nameplateRpm ?? null, units);
+  const rules = testRules(data.test, data.machine);
+  const report = buildReport(data.readings, rules.limits, rules.nameplateRpm, units);
   const index = LOCATIONS.indexOf(location);
   const flagged = report.flaggedLocations.has(location);
   const lateralFlag = report.rows.some((row) => row.label.startsWith('Lateral (') && row.flagged[index]);
@@ -41,7 +42,7 @@ export default function DetailScreen() {
     { k: 'Speed', v: `${r.rpm.toFixed(0)} rpm` },
     { k: 'Frequency', v: `${r.frequencyHz.toFixed(1)} Hz` },
     { k: 'Angle', v: `${r.angleDeg.toFixed(0)}°` },
-    { k: 'Inclination', v: `${r.inclinationDeg.toFixed(1)}°` },
+    { k: 'Lateral', v: formatLength(r.lateralMm, units) },
   ];
 
   const axisRow = (label: string, a: AxisResult, flag: boolean, last = false) => {
@@ -95,7 +96,7 @@ export default function DetailScreen() {
 
       <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
         <Text style={{ fontSize: 14, fontWeight: '600', color: colors.text }}>Orbit, side view ({units})</Text>
-        <Chart aspect={1} xml={orbitSvg(r, { size: 280, grid, flagged, caption: `Grid ${grid.label} · flow to the right`, label: `Orbit plot: stroke ${formatLength(r.strokeMm, units)} at ${r.angleDeg.toFixed(0)} degrees` })} />
+        <Chart aspect={1} xml={orbitSvg(r, { size: 280, grid, flagged, caption: `Grid ${grid.label} · discharge to the right`, label: `Orbit plot: stroke ${formatLength(r.strokeMm, units)} at ${r.angleDeg.toFixed(0)} degrees` })} />
       </Card>
 
       <Card style={{ paddingVertical: 14, paddingHorizontal: 16, gap: 8 }}>
