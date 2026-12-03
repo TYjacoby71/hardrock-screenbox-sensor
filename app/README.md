@@ -63,6 +63,7 @@ npm run typecheck    # catches mistakes in the code without running it
 | `src/storage/` | The on-device database. Screens only read and write through `src/storage/index.ts`. |
 | `src/report/` | Charts, the report contents and the PDF layout. |
 | `src/location/` | Asks the phone where it is, for the machine's map position. Optional: returns nothing if the user says no. |
+| `src/sync/` | Sends finished reports to a back-office inbox. Off until a build sets an endpoint. See docs/back-office-sync.md. |
 | `src/ui/` | Shared buttons, form fields and colours. |
 
 | Screen | File |

@@ -7,7 +7,7 @@
  */
 import * as SQLite from 'expo-sqlite';
 
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 let opening: Promise<SQLite.SQLiteDatabase> | null = null;
 
@@ -27,6 +27,7 @@ async function open(): Promise<SQLite.SQLiteDatabase> {
       if (version < 1) await db.execAsync(V1);
       if (version < 2) await db.execAsync(V2);
       if (version < 3) await db.execAsync(V3);
+      if (version < 4) await db.execAsync(V4);
       await db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     });
   }
@@ -135,4 +136,18 @@ ALTER TABLE machines ADD COLUMN latitude REAL;
 ALTER TABLE machines ADD COLUMN longitude REAL;
 ALTER TABLE machines ADD COLUMN location_accuracy_m REAL;
 ALTER TABLE machines ADD COLUMN location_source TEXT;
+`;
+
+// Finished tests waiting to be sent to the back office. One row per test.
+// status: 'pending' | 'sent'. Nothing is written here unless sending is configured and on.
+const V4 = `
+CREATE TABLE sync_queue (
+  test_id TEXT PRIMARY KEY NOT NULL REFERENCES tests(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending',
+  queued_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_attempt_at INTEGER,
+  last_error TEXT,
+  sent_at INTEGER
+);
 `;

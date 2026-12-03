@@ -8,6 +8,7 @@ import { analyzeCapture, sideOf } from '../analysis/analyze';
 import { DEFAULT_LIMITS, LOCATIONS, type LocationKey, type RawCapture, type ReadingResult, type WarningLimits } from '../analysis/types';
 import type { Units } from '../analysis/units';
 import { bytesToSamples, samplesToBytes } from '../sensor/protocol';
+import { isSyncConfigured } from '../sync/config';
 import { getDb } from './db';
 import {
   EMPTY_ADVANCED, type AdvancedData, type Area, type Company, type GeoPoint, type Machine, type MachinePath, type Reading,
@@ -102,6 +103,75 @@ export const setUnits = (u: Units) => setSetting('units', u);
 /** The units switch, shared by every screen. Millimetres until the stored choice loads. */
 export function useUnits(): Units {
   return useStored(getUnits, []).data ?? 'mm';
+}
+
+// ---- sending reports to the back office ----
+//
+// The sender itself lives in src/sync. This layer only owns the queue rows and
+// the on/off setting. When sending is turned off in the build, nothing is queued
+// and these functions are harmless no-ops.
+
+export interface SyncItem {
+  testId: string;
+  status: 'pending' | 'sent';
+  queuedAt: number;
+  attempts: number;
+  lastAttemptAt: number | null;
+  lastError: string | null;
+  sentAt: number | null;
+}
+
+interface SyncRow { test_id: string; status: string; queued_at: number; attempts: number; last_attempt_at: number | null; last_error: string | null; sent_at: number | null }
+const toSyncItem = (r: SyncRow): SyncItem => ({
+  testId: r.test_id, status: r.status === 'sent' ? 'sent' : 'pending', queuedAt: r.queued_at,
+  attempts: r.attempts, lastAttemptAt: r.last_attempt_at, lastError: r.last_error, sentAt: r.sent_at,
+});
+
+/** The technician's own on/off choice. Default on once the build supports sending. */
+export async function getSyncOptIn(): Promise<boolean> {
+  return (await getSetting('syncOptIn')) !== 'off';
+}
+export const setSyncOptIn = (on: boolean) => setSetting('syncOptIn', on ? 'on' : 'off');
+
+/** Adds a completed test to the send queue, if sending is configured and the technician left it on. */
+export async function maybeQueueForSync(testId: string): Promise<void> {
+  if (!isSyncConfigured() || !(await getSyncOptIn())) return;
+  const readings = await listReadings(testId);
+  if (LOCATIONS.filter((k) => readings[k]).length < 4) return; // only whole tests
+  const db = await getDb();
+  await db.runAsync(
+    `INSERT INTO sync_queue (test_id, status, queued_at) VALUES (?, 'pending', ?)
+     ON CONFLICT(test_id) DO UPDATE SET status = 'pending', queued_at = excluded.queued_at, last_error = NULL`,
+    testId, now());
+  changed();
+}
+
+export async function listSyncQueue(): Promise<SyncItem[]> {
+  const db = await getDb();
+  return (await db.getAllAsync<SyncRow>('SELECT * FROM sync_queue ORDER BY queued_at')).map(toSyncItem);
+}
+
+export async function pendingSyncItems(): Promise<SyncItem[]> {
+  const db = await getDb();
+  return (await db.getAllAsync<SyncRow>("SELECT * FROM sync_queue WHERE status = 'pending' ORDER BY queued_at")).map(toSyncItem);
+}
+
+export async function markSyncAttempt(testId: string, error: string | null): Promise<void> {
+  const db = await getDb();
+  if (error === null) {
+    await db.runAsync("UPDATE sync_queue SET status = 'sent', sent_at = ?, last_attempt_at = ?, last_error = NULL, attempts = attempts + 1 WHERE test_id = ?", now(), now(), testId);
+  } else {
+    await db.runAsync("UPDATE sync_queue SET last_attempt_at = ?, last_error = ?, attempts = attempts + 1 WHERE test_id = ?", now(), error, testId);
+  }
+  changed();
+}
+
+export interface SyncCounts { pending: number; sent: number }
+export async function syncCounts(): Promise<SyncCounts> {
+  const db = await getDb();
+  const r = await db.getFirstAsync<{ pending: number; sent: number }>(
+    "SELECT SUM(status = 'pending') AS pending, SUM(status = 'sent') AS sent FROM sync_queue");
+  return { pending: r?.pending ?? 0, sent: r?.sent ?? 0 };
 }
 
 // ---- companies ----
@@ -452,6 +522,7 @@ export async function updateTest(id: string, patch: Partial<Pick<Test, 'name' | 
   });
   // A quick test filed under a machine brings its position with it.
   if (patch.machineId) { await placeMachineFromTest(id); changed(); }
+  if (patch.machineId) await maybeQueueForSync(id);
 }
 
 export const deleteTest = (id: string) => remove('tests', id);
@@ -509,6 +580,7 @@ export async function saveReading(r: NewReading): Promise<void> {
       null, samplesToBytes(r.capture.samples), JSON.stringify(summarize(r.result)), JSON.stringify(r.result), now(),
       r.position?.latitude ?? null, r.position?.longitude ?? null, r.position?.accuracyM ?? null]);
   await placeMachineFromTest(r.testId);
+  await maybeQueueForSync(r.testId);
   // Freeze the limits this test is judged against. Taking another reading refreshes them; after that they stay.
   const row = await db.getFirstAsync<{ limits_json: string | null; nameplate_rpm: number | null }>(
     'SELECT m.limits_json, m.nameplate_rpm FROM tests t LEFT JOIN machines m ON t.machine_id = m.id WHERE t.id = ?', r.testId);

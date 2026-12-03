@@ -4,5 +4,12 @@
   "bundleId": "com.example.screenboxanalyzer",
   "logoFile": null,
   "reportFooter": "",
-  "sensorNamePrefix": "SB-"
+  "sensorNamePrefix": "SB-",
+  "sync": {
+    "enabled": false,
+    "endpoint": "",
+    "label": "the office",
+    "headers": {},
+    "includeRawCaptures": false
+  }
 }
