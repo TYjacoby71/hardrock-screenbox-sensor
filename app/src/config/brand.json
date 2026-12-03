@@ -1,0 +1,8 @@
+{
+  "appName": "Screen Box Analyzer",
+  "slug": "screen-box-analyzer",
+  "bundleId": "com.example.screenboxanalyzer",
+  "logoFile": null,
+  "reportFooter": "",
+  "sensorNamePrefix": "SB-"
+}

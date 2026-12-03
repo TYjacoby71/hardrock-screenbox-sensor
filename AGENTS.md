@@ -1,6 +1,6 @@
 # Handoff notes for coding agents
 
-This repository holds a vibration sensor for shaker screen boxes and the phone app that reads it. No code exists yet. The design is in `docs/`.
+This repository holds a vibration sensor for shaker screen boxes and the phone app that reads it. The app is built (`app/`); the firmware is not started. The design is in `docs/`.
 
 ## Read first, in this order
 
@@ -8,6 +8,8 @@ This repository holds a vibration sensor for shaker screen boxes and the phone a
 2. `docs/build-list.md`: parts, firmware behaviour, app architecture, measurement math, warning limits, build order.
 3. `docs/wireframe/README.md` and the `.dc.html` files: every screen, field and option.
 4. `docs/reference/example-readout.md`: real numbers our report must be able to reproduce.
+5. `docs/ble-protocol.md`: the Bluetooth messages. `app/src/sensor/demoSensor.ts` is a working model of the sensor.
+6. `app/README.md` and `app/AGENTS.md`: how to run the app, where things are, and Expo-specific rules.
 
 ## Layout
 
@@ -27,9 +29,16 @@ This repository holds a vibration sensor for shaker screen boxes and the phone a
 - Use our own names, layouts and report design. Do not copy any third-party product's branding, screens or code.
 - The owner is self-taught and builds the hardware by hand. Explain steps plainly and keep setup instructions complete.
 
-## Suggested first tasks
+## Working on the app
 
-1. Write `docs/ble-protocol.md`: Bluetooth service, commands (zero, start capture, send capture, battery, sensor ID, firmware version) and the capture transfer format.
-2. Firmware bench build: stream three-axis samples at 833 Hz over USB serial and confirm 1 g at rest on each axis.
-3. Analysis module with tests: from raw samples to frequency, rpm, stroke, angle, per-axis g and stroke. Check it against `docs/reference/example-readout.md`.
-4. App skeleton: database schema and the company, site, area, machine and setup screens with autosave and duplicate.
+- Run `npm test` and `npm run typecheck` in `app/` before calling anything done.
+- Screens read and write only through `app/src/storage/index.ts`. `app/src/analysis/` imports nothing from the UI, storage or sensor code.
+- When the analysis math changes results, bump `ANALYSIS_VERSION` in `app/src/analysis/analyze.ts`.
+- This cloud environment cannot reach Expo's servers. Use `EXPO_OFFLINE=1 npx expo install <package>` to add packages.
+
+## Next tasks
+
+1. Firmware bench build: stream three-axis samples at 833 Hz over USB serial and confirm 1 g at rest on each axis.
+2. Firmware Bluetooth service to `docs/ble-protocol.md`, then first connection from a development build of the app.
+3. Side-by-side validation against the existing sensor on two or three boxes. Target agreement within 5% on stroke, g-force and rpm.
+4. Backup export and import, then store builds.
