@@ -47,12 +47,16 @@ Everything is in `app/src/config/brand.json` under `sync`:
   anon/publishable key is safe to ship because it is public by design.
 - Rebuild the app for the stores. No screen code changes.
 
-## The receiving end (not built here)
+## The receiving end
 
-You need something that accepts the POST and files it where only you can see it.
-A Supabase Edge Function (you already have Supabase connected) or any small
-HTTPS endpoint works. The app expects a `2xx` response for "received"; anything
-else is treated as a refusal and the report stays queued.
+A ready-to-deploy Supabase inbox is in `supabase/` — a table and an Edge
+Function that checks a shared key and stores each report. Deploy steps are in
+[../supabase/README.md](../supabase/README.md). Deploy it to a project of its
+own, not one holding other data.
+
+Any small HTTPS endpoint works instead, as long as it reads the `x-api-key`
+header and returns `2xx` for "received"; anything else is treated as a refusal
+and the report stays queued on the phone.
 
 The app never holds your cloud login. It only knows the one endpoint and the
 headers above, so a leaked build cannot reach anything else.

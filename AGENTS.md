@@ -16,6 +16,7 @@ This repository holds a vibration sensor for shaker screen boxes and the phone a
 - `firmware/`: sensor code for the Seeed XIAO nRF52840 Sense (Arduino framework).
 - `app/`: React Native + Expo app for iPhone and Android.
 - `docs/`: design documents. Update them when a decision changes.
+- `supabase/`: the optional back-office inbox (a table and an Edge Function) that receives finished reports. Not deployed; see `supabase/README.md`.
 
 ## Ground rules
 
