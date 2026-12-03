@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Take a reading</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#16181D;text-decoration:none}a:hover{color:#1F5FBF}
+</style>
+</helmet>
+<div style="width: 390px; height: 900px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 16px; background: #FFFFFF; border-bottom: 1px solid #D9DCE3; display: flex; flex-direction: column; gap: 4px">
+<a href="Test.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: #1F5FBF">‹ New test</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Discharge Right</h1>
+<div style="font-size: 13px; color: #5B6270">Location 4 of 4 · Sensor SB-01 connected</div>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 3px">
+<div style="font-size: 13px; font-weight: 600; color: #1B6E3C">Step 1 · Done</div>
+<div style="font-size: 15px; font-weight: 600">Baseline</div>
+<div style="font-size: 13px; line-height: 1.4; color: #5B6270">Sensor zeroed while held still, off the machine.</div>
+</div>
+<button style="min-height: 44px; padding: 0 12px; border: 1px solid #B8BDC9; border-radius: 8px; background: #FFFFFF; font: inherit; font-size: 14px; color: #16181D">Redo</button>
+</div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; font-weight: 600; color: #1F5FBF">Step 2</div>
+<div style="font-size: 15px; font-weight: 600">Place sensor on machine</div>
+<div style="font-size: 13px; line-height: 1.45; color: #5B6270">Magnets flat on the side plate at the discharge right corner. FLOW arrow points to the discharge end. No rocking.</div>
+<div style="margin-top: 4px; padding: 10px 12px; background: #F4F5F7; border-radius: 8px; display: flex; justify-content: space-between; font-size: 13px"><span>Live preview</span><span style="font-weight: 600">3.5 g · 900 rpm · steady</span></div>
+</div>
+<sc-if value="{{ready}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 13px; font-weight: 600; color: #1F5FBF">Step 3</div>
+<div style="font-size: 15px; font-weight: 600">Start when the sensor is in place</div>
+<button onClick="{{start}}" style="min-height: 56px; border: 0; border-radius: 10px; background: #1F5FBF; color: #FFFFFF; font: inherit; font-size: 16px; font-weight: 600">Start 10-second reading</button>
+</div>
+</sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; font-weight: 600; color: #1B6E3C">Step 3 · Reading captured</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div><div style="font-size: 12px; color: #5B6270">Stroke</div><div style="font-size: 20px; font-weight: 700">7.8 mm</div></div>
+<div><div style="font-size: 12px; color: #5B6270">G-force</div><div style="font-size: 20px; font-weight: 700">3.5 g</div></div>
+<div><div style="font-size: 12px; color: #5B6270">Speed</div><div style="font-size: 20px; font-weight: 700">900 rpm</div></div>
+<div><div style="font-size: 12px; color: #5B6270">Lateral</div><div style="font-size: 20px; font-weight: 700; color: #8A3D00">2.4 mm</div></div>
+</div>
+<div style="padding: 10px 12px; background: #FFF1E0; border-radius: 8px; font-size: 13px; line-height: 1.45; color: #5C2900">Lateral movement is above the 2.0 mm limit. Check the sensor is seated flat and read again, or keep this reading.</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<button onClick="{{reset}}" style="min-height: 48px; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; font-weight: 600; color: #16181D">Read again</button>
+<a href="Report.dc.html" style="min-height: 48px; display: flex; align-items: center; justify-content: center; background: #1F5FBF; color: #FFFFFF; border-radius: 10px; font-size: 15px; font-weight: 600">Keep reading</a>
+</div>
+</div>
+</sc-if>
+<div style="font-size: 13px; color: #5B6270; text-align: center">Stand clear of moving parts. Clip the tether before placing the sensor.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+const done = !!(this.state && this.state.done);
+return {
+ready: !done,
+done: done,
+start: () => this.setState({ done: true }),
+reset: () => this.setState({ done: false })
+};
+}
+}
+</script>
+</body>
+</html>

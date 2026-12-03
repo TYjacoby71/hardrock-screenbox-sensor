@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#16181D;text-decoration:none}a:hover{color:#1F5FBF}
+th,td{padding:8px 4px;text-align:right;border-bottom:1px solid #D9DCE3}
+th:first-child,td:first-child{text-align:left}
+</style>
+</helmet>
+<div style="width: 390px; height: 1800px; box-sizing: border-box; background: #F4F5F7; font-family: Inter, system-ui, sans-serif; color: #16181D; display: flex; flex-direction: column">
+<div style="padding: 12px 20px 16px; background: #FFFFFF; border-bottom: 1px solid #D9DCE3; display: flex; flex-direction: column; gap: 6px">
+<a href="Machine.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 14px; color: #1F5FBF">‹ Carbon Screen 1</a>
+<h1 style="margin: 0; font-size: 22px; font-weight: 700">Vibration report</h1>
+<div style="font-size: 13px; line-height: 1.45; color: #5B6270">Dec 3, 2026 · Under load · Nevada Gold Mines › Carlin › South Area · Brute force, linear, 2-deck</div>
+<div style="margin-top: 6px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<button style="min-height: 48px; border: 0; border-radius: 10px; background: #1F5FBF; color: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600">Export PDF</button>
+<button style="min-height: 48px; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; color: #16181D">Send</button>
+<button onClick="{{toggleUnits}}" style="min-height: 48px; border: 1px solid #B8BDC9; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 14px; font-weight: 600; color: #16181D">Units: {{unit}}</button>
+</div>
+</div>
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="padding: 14px 16px; background: #FFF1E0; border: 1px solid #8A3D00; border-radius: 10px; display: flex; flex-direction: column; gap: 8px; color: #5C2900">
+<div style="font-size: 16px; font-weight: 700">2 warnings · 1 caution</div>
+<div style="font-size: 13px; line-height: 1.45"><span style="font-weight: 700">Warning.</span> Discharge Right stroke is 10.3% below the four-corner average. Limit 10%.</div>
+<div style="font-size: 13px; line-height: 1.45"><span style="font-weight: 700">Warning.</span> Discharge Right lateral movement is 2.4 mm, 31% of stroke. Limits 2.0 mm and 25%.</div>
+<div style="font-size: 13px; line-height: 1.45"><span style="font-weight: 700">Caution.</span> Discharge Right stroke angle is 7° steeper than the other three.</div>
+<div style="font-size: 13px; line-height: 1.45">Check first: springs and isolators at that corner, then build-up and loose parts.</div>
+</div>
+<h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">Orbit at each location</h2>
+<div style="font-size: 13px; font-weight: 600; text-align: center">Discharge end</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{plots}}" as="p" hint-placeholder-count="4">
+<a href="Detail.dc.html" style="padding: 10px; background: #FFFFFF; border: 1px solid {{p.border}}; border-radius: 10px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; font-weight: 600">{{p.name}}</span>
+<svg viewBox="0 0 140 140" style="width: 100%; aspect-ratio: 1" role="img" aria-label="{{p.alt}}">
+<rect x="0.5" y="0.5" width="139" height="139" fill="#FFFFFF" stroke="#B8BDC9"/>
+<path d="M35 0V140M70 0V140M105 0V140M0 35H140M0 70H140M0 105H140" stroke="#D9DCE3" stroke-width="1"/>
+<ellipse cx="70" cy="70" rx="{{p.rx}}" ry="{{p.ry}}" transform="rotate({{p.rot}} 70 70)" fill="{{p.fill}}" fill-opacity="0.25" stroke="{{p.fill}}" stroke-width="2"/>
+</svg>
+<span style="font-size: 13px; font-weight: 600; color: {{p.ink}}">{{p.stroke}} · {{p.g}}</span>
+<span style="font-size: 12px; color: #5B6270">{{p.sub}}</span>
+</a>
+</sc-for>
+</div>
+<div style="font-size: 13px; font-weight: 600; text-align: center">Feed end · grid squares are 3 mm · tap a plot for detail</div>
+<h2 style="margin: 6px 0 0; font-size: 13px; font-weight: 600; color: #5B6270; text-transform: uppercase; letter-spacing: 0.06em">All measurements</h2>
+<div style="padding: 8px 12px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px">
+<table style="width: 100%; border-collapse: collapse; font-size: 12px">
+<thead><tr><th scope="col">Measure</th><th scope="col">Feed L</th><th scope="col">Feed R</th><th scope="col">Disch L</th><th scope="col">Disch R</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="11">
+<tr><td>{{r.k}}</td><td>{{r.a}}</td><td>{{r.b}}</td><td>{{r.c}}</td><td style="font-weight: {{r.w}}; color: {{r.ink}}">{{r.d}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<div style="padding: 14px 16px; background: #FFFFFF; border: 1px solid #D9DCE3; border-radius: 10px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 14px; font-weight: 600">Change since Sep 14, 2026</div>
+<div style="font-size: 13px; line-height: 1.45; color: #5B6270">Discharge Right stroke down 1.0 mm. Other locations within 0.2 mm. Speed unchanged.</div>
+</div>
+<div style="font-size: 12px; line-height: 1.45; color: #5B6270">Left and right are called standing at the feed end, looking downstream with the flow. A PDF keeps the units showing when it was exported. Limits are starting defaults set on the machine. Sample data shown for layout.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1800}}'>
+class Component extends DCLogic {
+renderVals() {
+const ok = { border: '#D9DCE3', fill: '#1F5FBF', ink: '#16181D' };
+const bad = { border: '#8A3D00', fill: '#8A3D00', ink: '#8A3D00' };
+const inch = !!(this.state && this.state.inch);
+const len = (mm) => inch ? (mm / 25.4).toFixed(3) + ' in' : mm.toFixed(1) + ' mm';
+const plot = (name, stroke, g, rot, ry, sub, t) => ({
+name: name, stroke: len(stroke), g: g + ' g', rot: -rot, rx: Math.round(stroke * 11.67 / 2), ry: ry, sub: sub,
+alt: name + ' orbit, stroke ' + stroke + ' millimetres at ' + rot + ' degrees',
+border: t.border, fill: t.fill, ink: t.ink
+});
+const row = (k, a, b, c, d, flag) => ({ k: k, a: a, b: b, c: c, d: d, w: flag ? 700 : 400, ink: flag ? '#8A3D00' : '#16181D' });
+return {
+unit: inch ? 'in' : 'mm',
+toggleUnits: () => this.setState({ inch: !inch }),
+plots: [
+plot('Discharge Left', 8.9, 4.03, 46, 4, '900 rpm · lateral 0.8 mm', ok),
+plot('Discharge Right', 7.8, 3.53, 52, 11, '900 rpm · lateral 2.4 mm', bad),
+plot('Feed Left', 9.1, 4.12, 45, 3, '900 rpm · lateral 0.6 mm', ok),
+plot('Feed Right', 9.0, 4.07, 44, 3, '900 rpm · lateral 0.7 mm', ok)
+],
+rows: [
+row('Speed (rpm)', '900', '900', '900', '900'),
+row('Frequency (Hz)', '15.0', '15.0', '15.0', '15.0'),
+row(inch ? 'Stroke (in)' : 'Stroke (mm)', inch ? '0.358' : '9.1', inch ? '0.354' : '9.0', inch ? '0.350' : '8.9', inch ? '0.307' : '7.8', true),
+row('Vs average', '+4.6%', '+3.4%', '+2.3%', '−10.3%', true),
+row('Stroke angle', '45°', '44°', '46°', '52°', true),
+row('G-force total', '4.12', '4.07', '4.03', '3.53'),
+row('G along flow', '2.91', '2.93', '2.80', '2.17'),
+row('G vertical', '2.91', '2.83', '2.90', '2.78'),
+row('G lateral', '0.27', '0.32', '0.36', '1.09', true),
+row(inch ? 'Lateral (in)' : 'Lateral (mm)', inch ? '0.024' : '0.6', inch ? '0.028' : '0.7', inch ? '0.031' : '0.8', inch ? '0.094' : '2.4', true),
+row('Lateral / stroke', '7%', '8%', '9%', '31%', true)
+]
+};
+}
+}
+</script>
+</body>
+</html>
