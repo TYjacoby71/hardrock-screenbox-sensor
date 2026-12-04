@@ -16,10 +16,11 @@ The design behind these is in [../docs/build-list.md](../docs/build-list.md)
 model of this firmware at `app/src/sensor/demoSensor.ts`, with the byte layouts
 as code (and tests) in `app/src/sensor/protocol.ts`. Read them side by side.
 
-> **Status:** written, not yet run on hardware. The message format has been
-> checked byte-for-byte against the app (see "What has been verified"), but
-> nothing here has been compiled for the board or flashed. The hardware-specific
-> parts are flagged in the code with what to confirm on the bench.
+> **Status: version 0.0 — complete, not yet run on hardware.** Everything the
+> protocol calls for is implemented. The message format has been checked
+> byte-for-byte against the app (see "What has been verified"), but nothing here
+> has been compiled for the board or flashed. The hardware-specific parts are
+> flagged in the code with what to confirm the first time you have a unit.
 
 ## One-time setup of the tools
 
@@ -89,9 +90,11 @@ marked in the code:
   reported percent against a known charge.
 - Charge detection is **not** wired (the XIAO's charger has no clean status pin),
   so the "charging" flag is always false.
-- Deep sleep is left off (`ENABLE_DEEP_SLEEP` not set). With only a slide switch
-  there is no wake source, so the switch is how you turn it off. Turn deep sleep
-  on only after adding and testing a wake source (a button or charge-wake).
+- Deep sleep is **on** (`ENABLE_DEEP_SLEEP` in `config.h`): after 5 idle minutes
+  with no connection it powers down to save the battery, and you wake it by
+  switching off and on. It will not sleep while on USB, so bench work is safe.
+  Confirm the sleep-and-wake cycle once you have a unit; set the flag to 0 if you
+  would rather it always advertise.
 - RAM: a capture is held in memory (`MAX_SAMPLES` in `config.h`, ~60 KB at the
   default). Confirm it compiles and runs without running out of memory alongside
   the Bluetooth stack before raising it.

@@ -7,8 +7,10 @@
 
 // --- identity ---
 #define SENSOR_NUMBER   1            // 1 gives the name SB-01. Change per unit.
+// Firmware version reported in INFO. 0.0.0 is this first complete cut, written
+// against the protocol and the app's demo sensor but not yet run on a board.
 #define FW_MAJOR        0
-#define FW_MINOR        1
+#define FW_MINOR        0
 #define FW_PATCH        0
 
 // --- measurement ---
@@ -26,6 +28,12 @@
 #define IDLE_SLEEP_MS   (5UL * 60UL * 1000UL)   // sleep after this long idle
 #define STATE_HEARTBEAT_MS  60000UL             // send STATE at least this often
 #define PREVIEW_PERIOD_MS   500UL               // twice a second
+
+// Deep sleep after IDLE_SLEEP_MS with no connection, per the build list. Waking
+// is by the power switch (off then on), which is the only control the hand-built
+// unit has. Sleep is skipped while on USB so bench work is not interrupted. Set
+// to 0 to keep the sensor always advertising.
+#define ENABLE_DEEP_SLEEP   1
 
 // --- status light (XIAO nRF52840 on-board RGB LED; the pins are active LOW) ---
 // LED_RED, LED_GREEN, LED_BLUE are defined by the board package's variant.

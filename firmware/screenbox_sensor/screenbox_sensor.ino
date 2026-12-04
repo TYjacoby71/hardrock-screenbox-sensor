@@ -46,6 +46,12 @@ static uint8_t outbuf[20];     // status messages (max 17 bytes)
 
 // ---- small helpers ----
 
+// True when USB power is present (the VBUS-detect bit in the power peripheral).
+// Used to avoid sleeping during bench work on a cable.
+static bool usbConnected() {
+  return (NRF_POWER->USBREGSTATUS & POWER_USBREGSTATUS_VBUSDETECT_Msk) != 0;
+}
+
 static void sendState() {
   uint8_t b = batteryPercent();
   bool low = b < 15;
@@ -222,13 +228,15 @@ void loop() {
   // 4. Status light.
   ledForState();
 
-  // 5. Idle handling. With only a slide switch for power there is no wake pin, so
-  //    true deep sleep is left off until a button or charge-wake is added; the
-  //    switch cuts power. Enable below once a wake source exists and is tested.
+  // 5. Idle handling: sleep after a spell with no connection, to save the
+  //    battery. The user wakes it by switching off and on. Skipped while on USB
+  //    so flashing and bench work are not cut short. See ENABLE_DEEP_SLEEP.
 #if defined(ENABLE_DEEP_SLEEP) && ENABLE_DEEP_SLEEP
-  if (!bleConnected() && millis() - lastActivity > IDLE_SLEEP_MS) {
+  if (!bleConnected() && !usbConnected() && millis() - lastActivity > IDLE_SLEEP_MS) {
     ledSet(false, false, false);
-    sd_power_system_off();           // needs a configured wake source
+    // SoftDevice is running, so power down through it. The chip restarts from
+    // reset when the switch is cycled; there is no other wake source wired.
+    sd_power_system_off();
   }
 #endif
 
