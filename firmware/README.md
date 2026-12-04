@@ -76,6 +76,14 @@ Almost everything is on the board. Beyond it:
 - Nothing else is wired: the motion chip, Bluetooth, USB and charger are all on
   the board.
 
+## Automatic build check
+
+`.github/workflows/firmware.yml` compiles both sketches on every push that
+touches `firmware/`, using arduino-cli with the real Seeed board package and IMU
+library. It catches compile errors against the actual libraries without a board;
+it does not test behaviour. You can also run it by hand from the repo's Actions
+tab.
+
 ## What has been verified, and what has not
 
 **Verified on a computer** (not the board): every Bluetooth message this
