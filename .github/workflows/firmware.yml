@@ -27,6 +27,11 @@ jobs:
       - name: Install arduino-cli
         uses: arduino/setup-arduino-cli@v2
 
+      - name: Install adafruit-nrfutil (the nRF52 build recipe calls it)
+        run: |
+          pipx install adafruit-nrfutil
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
       - name: Install the Seeed nRF52 board package
         run: |
           arduino-cli core update-index --additional-urls "$SEEED_INDEX"
