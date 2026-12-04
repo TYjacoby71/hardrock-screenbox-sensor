@@ -1,6 +1,6 @@
 # Handoff notes for coding agents
 
-This repository holds a vibration sensor for shaker screen boxes and the phone app that reads it. The app is built (`app/`); the firmware is not started. The design is in `docs/`.
+This repository holds a vibration sensor for shaker screen boxes and the phone app that reads it. The app is built (`app/`). The firmware is written (`firmware/`) but not yet compiled for the board or flashed — its Bluetooth message format is checked against the app, but the hardware-specific parts (battery, deep sleep, RAM, measured rate) still need bench confirmation; see `firmware/README.md`. The design is in `docs/`.
 
 ## Read first, in this order
 
@@ -13,7 +13,7 @@ This repository holds a vibration sensor for shaker screen boxes and the phone a
 
 ## Layout
 
-- `firmware/`: sensor code for the Seeed XIAO nRF52840 Sense (Arduino framework).
+- `firmware/`: sensor code for the Seeed XIAO nRF52840 Sense (Arduino framework). `bench_test/` proves the motion chip over serial (build step 1); `screenbox_sensor/` is the real Bluetooth firmware (step 2).
 - `app/`: React Native + Expo app for iPhone and Android.
 - `docs/`: design documents. Update them when a decision changes.
 - `supabase/`: the optional back-office inbox (a table and an Edge Function) that receives finished reports. Not deployed; see `supabase/README.md`.
