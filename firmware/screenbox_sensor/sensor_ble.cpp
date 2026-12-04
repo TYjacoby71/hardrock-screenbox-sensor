@@ -1,4 +1,4 @@
-#include "ble.h"
+#include "sensor_ble.h"
 #include "protocol.h"
 #include <bluefruit.h>
 

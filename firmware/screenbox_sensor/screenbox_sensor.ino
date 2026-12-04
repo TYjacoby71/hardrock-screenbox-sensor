@@ -22,7 +22,7 @@
 #include "protocol.h"
 #include "crc32.h"
 #include "imu.h"
-#include "ble.h"
+#include "sensor_ble.h"
 #include "power.h"
 
 // Where a capture lives until the next one. Interleaved x,y,z counts; because the
